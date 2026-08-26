@@ -176,6 +176,13 @@ main.fullbleed > .legend{flex:0 0 auto; margin-top:5px; max-height:64px; overflo
 .timeline-event.note-event .te-notes{color:var(--text); opacity:1; font-size:calc(13px * var(--fs-mult, 1)); font-weight:500; margin-top:4px;}
 .note-time-row{display:flex; align-items:center; gap:16px; min-width:0;}
 .note-time-row input[type="time"]{flex:1 1 auto; min-width:120px; padding-right:32px;}
+.time-field{position:relative;}
+.time-field input[type="time"]{position:relative;}
+.time-field .time-placeholder{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:7px; color:var(--text-muted); font-size:calc(14px * var(--fs-mult, 1)); pointer-events:none; background:var(--bg-sunken); border:1px solid var(--border); border-radius:12px;}
+.time-field .time-placeholder svg{width:15px; height:15px; flex-shrink:0;}
+.time-field.has-value .time-placeholder{display:none;}
+.note-time-row .time-field{flex:1 1 auto; min-width:120px;}
+.note-time-row .time-field input[type="time"]{width:100%;}
 .note-time-row .clear-time-btn{flex-shrink:0; width:38px; height:38px; border-radius:12px; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text-muted); display:flex; align-items:center; justify-content:center;}
 .note-time-row .clear-time-btn:active{transform:scale(.92);}
 .note-time-row .clear-time-btn svg{width:15px; height:15px;}
@@ -558,7 +565,8 @@ const ICONS = {
   layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>',
   note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M15 3v6h6"/><path d="M8 13h6M8 17h4"/></svg>',
   pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6Z"/></svg>',
-  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>'
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>'
 };
 
 /* ---------------- Icon set for shift TYPES (user-picked) AMPLIA ---------------- */
@@ -645,7 +653,7 @@ const I18N = {
     editing_note_banner:'Editing an existing note', cancel:'Cancel',
     note_placeholder:"e.g. Doctor's appointment at 3pm, remember to bring ID…",
     save_changes:'Save changes', other_notes_day:'Other notes on this day',
-    note_time_label:'Time (optional)', clear_time:'Clear time',
+    note_time_label:'Time (optional)', clear_time:'Clear time', time_tap_hint:'Tap to set time',
     shift_types_title:'Shift types', no_shift_types_yet:'No shift types yet', create_first_below:'Create your first one below',
     new_shift_type:'New shift type', not_counted_work:'Not counted as work', brk_abbrev:'brk',
     edit_shift_type:'Edit shift type', name_label:'Name', name_placeholder:'e.g. Morning shift',
@@ -729,7 +737,7 @@ const I18N = {
     editing_note_banner:'Editando una nota existente', cancel:'Cancelar',
     note_placeholder:'p. ej. Cita médica a las 15:00, recuerda llevar el DNI…',
     save_changes:'Guardar cambios', other_notes_day:'Otras notas de este día',
-    note_time_label:'Hora (opcional)', clear_time:'Quitar hora',
+    note_time_label:'Hora (opcional)', clear_time:'Quitar hora', time_tap_hint:'Toca para elegir hora',
     shift_types_title:'Tipos de turno', no_shift_types_yet:'Aún no hay tipos de turno', create_first_below:'Crea el primero abajo',
     new_shift_type:'Nuevo tipo de turno', not_counted_work:'No cuenta como trabajo', brk_abbrev:'desc',
     edit_shift_type:'Editar tipo de turno', name_label:'Nombre', name_placeholder:'p. ej. Turno de mañana',
@@ -1867,7 +1875,10 @@ function renderDayQuickSheet(){
     </div>
     <div class="field">
       <label>${tr('note_time_label')}</label>
-      <input type="time" id="quickNoteTime">
+      <div class="time-field">
+        <input type="time" id="quickNoteTime" oninput="this.closest('.time-field').classList.toggle('has-value', !!this.value)">
+        <div class="time-placeholder">${ICONS.clock}<span>${tr('time_tap_hint')}</span></div>
+      </div>
     </div>
     <div class="field">
       <div class="checkbox-row">
@@ -2538,7 +2549,10 @@ function renderAddView(){
     <div class="field">
       <label>${tr('note_time_label')}</label>
       <div class="note-time-row">
-        <input type="time" id="addNoteTime" value="${escapeHtml(draftTime)}">
+        <div class="time-field${draftTime?' has-value':''}">
+          <input type="time" id="addNoteTime" value="${escapeHtml(draftTime)}" oninput="this.closest('.time-field').classList.toggle('has-value', !!this.value)">
+          <div class="time-placeholder">${ICONS.clock}<span>${tr('time_tap_hint')}</span></div>
+        </div>
         <button class="clear-time-btn" type="button" onclick="clearAddNoteTime()" aria-label="${tr('clear_time')}">${ICONS.close}</button>
       </div>
     </div>
@@ -2570,7 +2584,7 @@ function renderAddView(){
 }
 function clearAddNoteTime(){
   const el = document.getElementById('addNoteTime');
-  if(el) el.value = '';
+  if(el){ el.value = ''; el.closest('.time-field')?.classList.remove('has-value'); }
 }
 function toggleAddNoteNotifyHours(){
   const checked = !!document.getElementById('addNoteNotify')?.checked;
