@@ -177,7 +177,8 @@ main.fullbleed > .legend{flex:0 0 auto; margin-top:5px; max-height:64px; overflo
 .note-time-row{display:flex; align-items:center; gap:16px; min-width:0;}
 .note-time-row input[type="time"]{flex:1 1 auto; min-width:120px; padding-right:32px;}
 .time-field{position:relative;}
-.time-field input[type="time"]{position:relative;}
+.time-field input[type="time"]{position:relative; background:transparent; border-color:transparent;}
+.time-field.has-value input[type="time"]{background:var(--bg-sunken); border-color:var(--border);}
 .time-field .time-placeholder{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:7px; color:var(--text-muted); font-size:calc(14px * var(--fs-mult, 1)); pointer-events:none; background:var(--bg-sunken); border:1px solid var(--border); border-radius:12px;}
 .time-field .time-placeholder svg{width:15px; height:15px; flex-shrink:0;}
 .time-field.has-value .time-placeholder{display:none;}
