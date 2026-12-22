@@ -632,6 +632,9 @@ function applyLanguageArrays(){
 const I18N = {
   en: {
     app_name:'Shift Planner',
+    confirm_delete_type:'Delete "{name}"? Its shifts ({n}) will be deleted too. This cannot be undone.',
+    confirm_erase:'Erase all shifts? Notes and shift types are kept. This cannot be undone.',
+    confirm_restore:'Restoring will replace your current data with the backup. Continue?',
     nav_day:'Day', nav_week:'Week', nav_month:'Month', nav_list:'List', nav_add:'Add',
     today:'Today', week_label:'Week',
     nothing_scheduled:'Nothing scheduled', nothing_scheduled_sub:'Use the Add tab below to log a shift or note',
@@ -716,6 +719,9 @@ const I18N = {
   },
   es: {
     app_name:'Turno Plan',
+    confirm_delete_type:'¿Eliminar "{name}"? También se borrarán sus turnos ({n}). No se puede deshacer.',
+    confirm_erase:'¿Borrar todos los turnos? Las notas y los tipos de turno se conservan. No se puede deshacer.',
+    confirm_restore:'La copia de seguridad reemplazará tus datos actuales. ¿Continuar?',
     nav_day:'Día', nav_week:'Semana', nav_month:'Mes', nav_list:'Lista', nav_add:'Añadir',
     today:'Hoy', week_label:'Semana',
     nothing_scheduled:'Nada programado', nothing_scheduled_sub:'Usa la pestaña Añadir de abajo para registrar un turno o nota',
@@ -1301,6 +1307,7 @@ function toggleTheme(){
   DB.saveSettings(state.settings);
 }
 function setTab(tab, opts){
+  if(tab !== 'add') _noteDraft = null;
   if(tab === 'add' && state.activeTab !== 'add') state.returnTab = state.activeTab;
   if(tab === 'day' && opts && opts.resetToToday){ state.selectedDate = todayStr(); state.dayReturnTab = null; }
   if(tab !== 'day') state.dayReturnTab = null;
@@ -1539,6 +1546,7 @@ function renderNoteAgendaItem(note, dateStr){
   </div>`;
 }
 function shiftDay(n){
+  captureAddDraft();
   state.selectedDate = toDateStr(addDays(fromDateStr(state.selectedDate), n));
   renderApp();
 }
@@ -1562,6 +1570,8 @@ function editNoteInline(dateStr, noteId){
   state.selectedDate = dateStr;
   state.addCtx.mode = 'note';
   state.addCtx.noteId = noteId;
+  state.addCtx.noteDate = dateStr;
+  _noteDraft = null;
   setTab('add');
 }
 function goAddShift(){
@@ -1571,6 +1581,7 @@ function goAddShift(){
   setTab('add');
 }
 function goAddNote(){
+  _noteDraft = null;
   state.addCtx.mode = 'note';
   state.addCtx.noteId = null;
   setTab('add');
@@ -2485,6 +2496,19 @@ function saveShiftEntry(){
 /* ================= ADD VIEW (composer tab: shift or note) ================= */
 let _addDraftText = '';
 let _addDraftTime = '';
+let _noteDraft = null; // unsaved note form, kept while changing date
+function captureAddDraft(){
+  if(state.activeTab !== 'add') return;
+  const shiftNotes = document.getElementById('addShiftNotes');
+  if(shiftNotes) _addDraftText = shiftNotes.value;
+  const text = document.getElementById('addNoteText');
+  if(text){
+    const h = parseInt(document.getElementById('addNoteNotifyH').value, 10) || 0;
+    const m = parseInt(document.getElementById('addNoteNotifyM').value, 10) || 0;
+    _noteDraft = { text:text.value, time:document.getElementById('addNoteTime').value,
+      notify:document.getElementById('addNoteNotify').checked, notifyHours:h + m/60 };
+  }
+}
 function renderAddView(){
   const dateStr = state.selectedDate;
   const mode = state.addCtx.mode;
@@ -2536,11 +2560,12 @@ function renderAddView(){
   }
 
   const editing = state.addCtx.noteId;
-  const editingNote = editing ? notesFor(dateStr).find(n=>n.id===editing) : null;
-  const draftValue = editingNote ? editingNote.text : _addDraftText;
-  const draftTime = editingNote ? (editingNote.time || '') : _addDraftTime;
-  const draftNotify = editingNote ? !!editingNote.notify : false;
-  const draftNotifyHours = editingNote && Number(editingNote.notifyHours) > 0 ? editingNote.notifyHours : 1;
+  const editingNote = editing ? notesFor(state.addCtx.noteDate).find(n=>n.id===editing) : null;
+  const draft = _noteDraft || editingNote || {};
+  const draftValue = draft.text || '';
+  const draftTime = draft.time || '';
+  const draftNotify = !!draft.notify;
+  const draftNotifyHours = Number(draft.notifyHours) > 0 ? Number(draft.notifyHours) : 1;
   const list = notesFor(dateStr).filter(n=>n.id!==editing);
   return `<div class="addview">` + datebar + `
     ${editing?`<div class="editing-banner"><span>${tr('editing_note_banner')}</span><button onclick="cancelNoteEdit()">${tr('cancel')}</button></div>`:''}
@@ -2593,6 +2618,7 @@ function toggleAddNoteNotifyHours(){
   if(field) field.style.display = checked ? '' : 'none';
 }
 function setAddMode(mode){
+  _noteDraft = null;
   _addDraftText = '';
   _addDraftTime = '';
   state.addCtx.mode = mode;
@@ -2606,7 +2632,7 @@ function pickAddType(id){
   state.addCtx.selectedTypeId = id;
   renderApp();
 }
-function goToToday(){ state.selectedDate = todayStr(); renderApp(); }
+function goToToday(){ captureAddDraft(); state.selectedDate = todayStr(); renderApp(); }
 function saveAddShift(){
   const typeId = state.addCtx.selectedTypeId;
   if(!typeId){ showToast(tr('toast_pick_type')); return; }
@@ -2654,20 +2680,32 @@ function saveAddNote(){
   const dateStr = state.selectedDate;
   if(!state.notes[dateStr]) state.notes[dateStr] = [];
   if(state.addCtx.noteId){
-    const n = state.notes[dateStr].find(x=>x.id===state.addCtx.noteId);
-    if(n){ n.text = text; n.time = time; n.notify = notify; n.notifyHours = notifyHoursVal; }
+    const fromDate = state.addCtx.noteDate;
+    const n = notesFor(fromDate).find(x=>x.id===state.addCtx.noteId);
+    const updated = { id:state.addCtx.noteId, text, time, notify, notifyHours: notifyHoursVal };
+    if(n && fromDate === dateStr){
+      Object.assign(n, updated);
+    } else {
+      if(n){
+        state.notes[fromDate] = state.notes[fromDate].filter(x=>x!==n);
+        if(!state.notes[fromDate].length) delete state.notes[fromDate];
+      }
+      state.notes[dateStr].push(updated);
+    }
   } else {
     state.notes[dateStr].push({ id: uid(), text, time, notify, notifyHours: notifyHoursVal });
   }
   DB.saveNotes(state.notes);
   if(notify) ensureNoteRemindersPermission();
   state.addCtx.noteId = null;
+  _noteDraft = null;
   _addDraftText = '';
   _addDraftTime = '';
   setTab(state.returnTab || 'day');
   showToast(tr('toast_note_saved'));
 }
 function cancelNoteEdit(){
+  _noteDraft = null;
   state.addCtx.noteId = null;
   _addDraftText = '';
   _addDraftTime = '';
@@ -2701,13 +2739,20 @@ function renderShiftTypesManager(){
   showSheet(html);
 }
 function deleteShiftType(id){
+  const type = typeById(id);
+  if(!type) return;
+  const n = Object.values(state.shifts).reduce((sum,list)=>sum + list.filter(e=>e.typeId===id).length, 0);
+  if(!confirm(tr('confirm_delete_type', {name:type.name, n}))) return;
   state.shiftTypes = state.shiftTypes.filter(t=>t.id!==id);
   Object.keys(state.shifts).forEach(dstr=>{
-    state.shifts[dstr] = state.shifts[dstr].filter(e=>e.id!==id);
+    state.shifts[dstr] = state.shifts[dstr].filter(e=>e.typeId!==id);
     if(state.shifts[dstr].length===0) delete state.shifts[dstr];
   });
   DB.saveShiftTypes(state.shiftTypes);
   DB.saveShifts(state.shifts);
+  if(state.addCtx.selectedTypeId === id) state.addCtx.selectedTypeId = null;
+  state.paintMode.typeIds = state.paintMode.typeIds.filter(x=>x!==id);
+  renderApp();
   renderShiftTypesManager();
   showToast(tr('toast_type_deleted'));
 }
@@ -3323,6 +3368,7 @@ function exportDataPDF(){
   setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} }, 350);
 }
 function clearAllData(){
+  if(!confirm(tr('confirm_erase'))) return;
   state.shifts = {};
   DB.saveShifts(state.shifts);
   closeModal();
@@ -3349,17 +3395,37 @@ function triggerImportBackup(){
   const input = document.getElementById('backupFileInput');
   if(input){ input.value = ''; input.click(); }
 }
+function isValidBackup(data){
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]+$/.test(v);
+  const isTime = v => v == null || v === '' || /^\d{2}:\d{2}(:\d{2})?$/.test(v);
+  const isByDate = (map, isItem) => isObj(map) && Object.entries(map).every(([date,list]) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(date) && Array.isArray(list) && list.every(x => isObj(x) && isId(x.id) && isItem(x)));
+  return isObj(data) && data.app === 'rota' && data.version === 1
+    && Array.isArray(data.shiftTypes) && data.shiftTypes.every(t => isObj(t) && isId(t.id)
+      && typeof t.name === 'string' && /^#[0-9a-fA-F]{6}$/.test(t.color) && isTime(t.start) && isTime(t.end))
+    && isByDate(data.shifts, e => isId(e.typeId))
+    && isByDate(data.notes, n => typeof n.text === 'string' && isTime(n.time));
+}
+function cleanBackupSettings(raw){
+  const out = { ...DEFAULT_SETTINGS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  ['hourlyWage','extraHourlyWage'].forEach(k=>{ if(!Number.isFinite(out[k])) out[k] = null; });
+  return out;
+}
 async function importBackupFile(input){
   const file = input.files && input.files[0];
   if(!file) return;
   try{
     const text = await file.text();
     const data = JSON.parse(text);
-    if(!data || typeof data !== 'object') throw new Error('invalid backup');
-    state.shiftTypes = Array.isArray(data.shiftTypes) ? data.shiftTypes : [];
-    state.shifts = (data.shifts && typeof data.shifts === 'object') ? data.shifts : {};
-    state.notes = (data.notes && typeof data.notes === 'object') ? data.notes : {};
-    state.settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+    if(!isValidBackup(data)) throw new Error('invalid backup');
+    if(!confirm(tr('confirm_restore'))){ input.value = ''; return; }
+    state.shiftTypes = data.shiftTypes;
+    state.shifts = data.shifts;
+    state.notes = data.notes;
+    state.settings = cleanBackupSettings(data.settings);
+    state.addCtx = { mode:'shift', selectedTypeId:null, noteId:null };
+    state.paintMode = { active:false, typeIds:[] };
     await Promise.all([
       DB.saveShiftTypes(state.shiftTypes),
       DB.saveShifts(state.shifts),
