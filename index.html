@@ -632,6 +632,7 @@ function applyLanguageArrays(){
 const I18N = {
   en: {
     app_name:'Shift Planner',
+    data_damaged:'Some saved data could not be read. It has not been overwritten, and changes to it will not be saved. Restore a backup to fix it.',
     confirm_delete_type:'Delete "{name}"? Its shifts ({n}) will be deleted too. This cannot be undone.',
     confirm_erase:'Erase all shifts? Notes and shift types are kept. This cannot be undone.',
     confirm_restore:'Restoring will replace your current data with the backup. Continue?',
@@ -719,6 +720,7 @@ const I18N = {
   },
   es: {
     app_name:'Turno Plan',
+    data_damaged:'No se pudieron leer algunos datos guardados. No se han sobrescrito, y los cambios en ellos no se guardarán. Restaura una copia de seguridad para arreglarlo.',
     confirm_delete_type:'¿Eliminar "{name}"? También se borrarán sus turnos ({n}). No se puede deshacer.',
     confirm_erase:'¿Borrar todos los turnos? Las notas y los tipos de turno se conservan. No se puede deshacer.',
     confirm_restore:'La copia de seguridad reemplazará tus datos actuales. ¿Continuar?',
@@ -885,11 +887,25 @@ function detectDeviceLanguage(){
 }
 const DB = {
   hasArtifactStorage(){ return typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function'; },
+  damaged: new Set(), // keys that exist but cannot be read: never overwritten
   lsGet(key){
-    try{ const raw = localStorage.getItem('rota:'+key); return raw ? JSON.parse(raw) : null; }
-    catch(e){ return null; }
+    let raw = null;
+    try{
+      raw = localStorage.getItem('rota:'+key);
+      if(raw === null) return null;
+      const value = JSON.parse(raw);
+      const isList = key === 'shiftTypes';
+      if(['shiftTypes','shifts','notes','settings'].includes(key)
+        && (!value || typeof value !== 'object' || Array.isArray(value) !== isList)) throw new Error('unexpected shape');
+      return value;
+    }
+    catch(e){
+      if(raw !== null) this.damaged.add(key);
+      return null;
+    }
   },
   lsSet(key, value){
+    if(this.damaged.has(key)) return;
     try{ localStorage.setItem('rota:'+key, JSON.stringify(value)); }
     catch(e){ console.error('localStorage save failed', e); }
   },
@@ -997,6 +1013,7 @@ async function init(){
   applyStaticLabels();
   seedDefaultShiftTypesIfNeeded();
   renderApp();
+  if(DB.damaged.size) alert(tr('data_damaged'));
   continueOnboarding();
   const gotSomethingBack = shiftTypes.length > 0 || Object.keys(shifts).length > 0 || Object.keys(notes).length > 0;
   if(!hadLocalData && DB.hasArtifactStorage() && gotSomethingBack){
@@ -1040,6 +1057,8 @@ function chooseLanguage(lang){
 }
 function seedDefaultShiftTypesIfNeeded(){
   if(state.shiftTypes.length > 0) return;
+  // Seed only on first launch, not after the user has deleted every type
+  if(DB.damaged.has('shiftTypes') || localStorage.getItem('rota:shiftTypes') !== null) return;
   const defaults = [
     { name: tr('default_morning'),           start:'06:00', end:'14:00', breakMins:0,  color:'#FFD600', icon:'sun',       isWork:true },
     { name: tr('default_afternoon'),         start:'14:00', end:'22:00', breakMins:0,  color:'#FF3B30', icon:'sunset',    isWork:true },
@@ -3420,6 +3439,7 @@ async function importBackupFile(input){
     const data = JSON.parse(text);
     if(!isValidBackup(data)) throw new Error('invalid backup');
     if(!confirm(tr('confirm_restore'))){ input.value = ''; return; }
+    DB.damaged.clear();
     state.shiftTypes = data.shiftTypes;
     state.shifts = data.shifts;
     state.notes = data.notes;
