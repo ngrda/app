@@ -632,6 +632,9 @@ function applyLanguageArrays(){
 const I18N = {
   en: {
     app_name:'Shift Planner',
+    toast_no_times:'Added, but "{name}" has no times: it counts 0 hours. Edit the type to set them.',
+    range_too_long:'Choose a range of one year or less',
+    confirm_range_replace:'{n} days in this range already have shifts. Replace them?',
     data_damaged:'Some saved data could not be read. It has not been overwritten, and changes to it will not be saved. Restore a backup to fix it.',
     confirm_delete_type:'Delete "{name}"? Its shifts ({n}) will be deleted too. This cannot be undone.',
     confirm_erase:'Erase all shifts? Notes and shift types are kept. This cannot be undone.',
@@ -720,6 +723,9 @@ const I18N = {
   },
   es: {
     app_name:'Turno Plan',
+    toast_no_times:'Añadido, pero "{name}" no tiene horario: cuenta 0 horas. Edita el tipo para ponerlo.',
+    range_too_long:'Elige un periodo de un año como máximo',
+    confirm_range_replace:'{n} días de este periodo ya tienen turnos. ¿Reemplazarlos?',
     data_damaged:'No se pudieron leer algunos datos guardados. No se han sobrescrito, y los cambios en ellos no se guardarán. Restaura una copia de seguridad para arreglarlo.',
     confirm_delete_type:'¿Eliminar "{name}"? También se borrarán sus turnos ({n}). No se puede deshacer.',
     confirm_erase:'¿Borrar todos los turnos? Las notas y los tipos de turno se conservan. No se puede deshacer.',
@@ -770,7 +776,7 @@ const I18N = {
     font_size_preview_shift:'Turno de mañana', font_size_preview_note:'Así se verán las notas y los detalles de los turnos.',
     font_size_confirm:'Confirmar',
     weekly_digest_title:'Notas de esta semana', weekly_digest_body_none:'No tienes notas programadas esta semana.', weekly_digest_body:'Tienes {n} nota{s} esta semana:', weekly_digest_more:'…y {n} más',
-    note_notify_label:'Avisarme antes de esto', note_notify_hours_label:'Antelación', hours_label:'Horas', minutes_label:'Minutes', toast_need_time_for_notify:'Añade antes una hora para que Turno Plan sepa cuándo avisarte',
+    note_notify_label:'Avisarme antes de esto', note_notify_hours_label:'Antelación', hours_label:'Horas', minutes_label:'Minutos', toast_need_time_for_notify:'Añade antes una hora para que Turno Plan sepa cuándo avisarte',
     connect_supabase:'Conectar cuenta de Supabase (próximamente)', erase_all:'Borrar todos los turnos', language_label:'Idioma',
     toast_all_cleared:'Todos los turnos borrados',
     toast_create_type_first:'Crea primero un tipo de turno', toast_pick_type:'Elige un tipo de turno',
@@ -824,10 +830,13 @@ function mondayIndex(d){ return (d.getDay()+6)%7; }
 function timeToMin(t){ if(!t) return 0; const [h,m]=t.split(':').map(Number); return h*60+m; }
 function fmtHuman(dateStr){
   const d = fromDateStr(dateStr);
-  return WEEKDAYS_FULL[mondayIndex(d)]+', '+MONTHS[d.getMonth()]+' '+d.getDate();
+  const day = WEEKDAYS_FULL[mondayIndex(d)];
+  if(currentLang() === 'es') return day+', '+d.getDate()+' de '+MONTHS[d.getMonth()].toLowerCase();
+  return day+', '+MONTHS[d.getMonth()]+' '+d.getDate();
 }
 function fmtHumanShort(dateStr){
   const d = fromDateStr(dateStr);
+  if(currentLang() === 'es') return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3).toLowerCase();
   return MONTHS[d.getMonth()].slice(0,3)+' '+d.getDate();
 }
 function uid(){ return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4); }
@@ -1003,13 +1012,13 @@ async function init(){
   state.notes = notes;
   state.settings = settings;
   applyTheme();
-  checkReminders();
-  checkWeeklyDigest();
   if(!state.settings.language){
     state.settings.language = detectDeviceLanguage();
     DB.saveSettings(state.settings);
   }
   applyLanguageArrays();
+  checkReminders();
+  checkWeeklyDigest();
   applyStaticLabels();
   seedDefaultShiftTypesIfNeeded();
   renderApp();
@@ -1617,7 +1626,12 @@ function renderWeekView(){
   const todaystr = todayStr();
   const sameMonth = weekStart.getMonth() === weekEnd.getMonth() && weekStart.getFullYear() === weekEnd.getFullYear();
   let rangeLabel;
-  if(sameMonth){
+  if(currentLang() === 'es'){
+    const short = d => d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3).toLowerCase();
+    if(sameMonth) rangeLabel = `${weekStart.getDate()}–${weekEnd.getDate()} de ${MONTHS[weekEnd.getMonth()].toLowerCase()} de ${weekEnd.getFullYear()}`;
+    else if(weekStart.getFullYear() === weekEnd.getFullYear()) rangeLabel = `${short(weekStart)} – ${short(weekEnd)} ${weekEnd.getFullYear()}`;
+    else rangeLabel = `${short(weekStart)} ${weekStart.getFullYear()} – ${short(weekEnd)} ${weekEnd.getFullYear()}`;
+  } else if(sameMonth){
     rangeLabel = `${MONTHS[weekStart.getMonth()]} ${weekStart.getDate()}–${weekEnd.getDate()}, ${weekEnd.getFullYear()}`;
   } else if(weekStart.getFullYear() === weekEnd.getFullYear()){
     rangeLabel = `${MONTHS[weekStart.getMonth()].slice(0,3)} ${weekStart.getDate()} – ${MONTHS[weekEnd.getMonth()].slice(0,3)} ${weekEnd.getDate()}, ${weekEnd.getFullYear()}`;
@@ -1932,13 +1946,17 @@ function renderDayQuickSheet(){
   `;
   showSheet(html);
 }
+function shiftAddedMessage(typeId, normal){
+  const t = typeById(typeId);
+  return t && t.isWork && (!t.start || !t.end) ? tr('toast_no_times', {name:t.name}) : normal;
+}
 function quickAddShift(dstr, typeId){
   if(!state.shifts[dstr]) state.shifts[dstr] = [];
   state.shifts[dstr].push({ id: uid(), typeId, notes:'' });
   DB.saveShifts(state.shifts);
   renderApp();
   closeModal();
-  showToast(tr('toast_shift_added'));
+  showToast(shiftAddedMessage(typeId, tr('toast_shift_added')));
 }
 function quickDeleteShift(dstr, entryId){
   if(!state.shifts[dstr]) return;
@@ -2509,7 +2527,7 @@ function saveShiftEntry(){
   DB.saveShifts(state.shifts);
   closeModal();
   renderApp();
-  showToast(entryId?tr('toast_shift_updated'):tr('toast_shift_added'));
+  showToast(shiftAddedMessage(selectedTypeId, entryId?tr('toast_shift_updated'):tr('toast_shift_added')));
 }
 
 /* ================= ADD VIEW (composer tab: shift or note) ================= */
@@ -2662,7 +2680,7 @@ function saveAddShift(){
   DB.saveShifts(state.shifts);
   _addDraftText = '';
   setTab(state.returnTab || 'day');
-  showToast(tr('toast_shift_added'));
+  showToast(shiftAddedMessage(typeId, tr('toast_shift_added')));
 }
 function ensureNoteRemindersPermission(){
   if(typeof Notification === 'undefined') return;
@@ -2917,6 +2935,9 @@ function applyRangeAssign(){
   if(!from || !to || from > to){ showToast(tr('check_date_range')); return; }
   let d = fromDateStr(from);
   const end = fromDateStr(to);
+  if((end - d) / 86400000 > 366){ showToast(tr('range_too_long')); return; }
+  const taken = Object.keys(state.shifts).filter(k => k >= from && k <= to && state.shifts[k].length).length;
+  if(replace && taken && !confirm(tr('confirm_range_replace', {n:taken}))) return;
   let count = 0;
   while(d <= end){
     const dstr = toDateStr(d);
@@ -2928,7 +2949,7 @@ function applyRangeAssign(){
   DB.saveShifts(state.shifts);
   closeModal();
   renderApp();
-  showToast(tr('toast_applied_days',{n:count, s:count===1?'':'s'}));
+  showToast(shiftAddedMessage(typeId, tr('toast_applied_days',{n:count, s:count===1?'':'s'})));
 }
 
 /* ---- Reminders ---- */
@@ -2944,27 +2965,29 @@ function checkReminders(){
   if(!state.settings.remindersEnabled) return;
   if(typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   const now = new Date();
-  const dstr = todayStr();
   const fired = firedRemindersGet();
-  notesFor(dstr).forEach(n=>{
-    if(!n.time || !n.notify) return;
-    const id = dstr + ':' + n.id;
-    if(fired[id]) return;
-    const [h,mi] = n.time.split(':').map(Number);
-    if(isNaN(h) || isNaN(mi)) return;
-    const leadHours = Number(n.notifyHours) > 0 ? Number(n.notifyHours) : 1;
-    const leadMinutes = Math.round(leadHours*60);
-    const eventTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, mi, 0);
-    const reminderTime = new Date(eventTime.getTime() - leadMinutes*60000);
-    if(now >= reminderTime && now < eventTime){
-      try{ new Notification(tr('reminder_title'), { body: tr('reminder_body_hours', {hours:formatLeadTime(leadHours), time:n.time, text:n.text||''}) }); }
+  // Every date is checked, so a long lead time can reach back into earlier days
+  Object.keys(state.notes).forEach(dstr=>{
+    notesFor(dstr).forEach(n=>{
+      if(!n.time || !n.notify) return;
+      const id = dstr + ':' + n.id;
+      if(fired[id]) return;
+      const [h,mi] = n.time.split(':').map(Number);
+      if(isNaN(h) || isNaN(mi)) return;
+      const leadHours = Number(n.notifyHours) > 0 ? Number(n.notifyHours) : 1;
+      const eventTime = fromDateStr(dstr);
+      eventTime.setHours(h, mi, 0, 0);
+      const reminderTime = new Date(eventTime.getTime() - Math.round(leadHours*60)*60000);
+      if(now < reminderTime || now >= eventTime) return;
+      const when = dstr === todayStr() ? n.time : fmtHumanShort(dstr)+' '+n.time;
+      try{
+        new Notification(tr('reminder_title'), { body: tr('reminder_body_hours', {hours:formatLeadTime(leadHours), time:when, text:n.text||''}) });
+        firedRemindersMark(id);
+      }
       catch(e){ console.error('Notification failed', e); }
-      firedRemindersMark(id);
-    }
+    });
   });
 }
-
-/* ---- Weekly digest ---- */
 function weeklyDigestFiredGet(){ return DB.lsGet('weeklyDigestFired') || {}; }
 function weeklyDigestFiredMark(dstr){
   const fired = weeklyDigestFiredGet();
