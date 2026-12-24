@@ -1,27 +1,28 @@
 import { AddIcon, DayIcon, ListIcon, MonthIcon, WeekIcon } from './icons';
 
 const TABS = [
-  { id: 'list', label: 'Lista', Icon: ListIcon },
-  { id: 'day', label: 'Día', Icon: DayIcon },
-  { id: 'week', label: 'Semana', Icon: WeekIcon },
-  { id: 'month', label: 'Mes', Icon: MonthIcon },
-  { id: 'add', label: 'Añadir', Icon: AddIcon },
+  { id: 'list', Icon: ListIcon },
+  { id: 'day', Icon: DayIcon },
+  { id: 'week', Icon: WeekIcon },
+  { id: 'month', Icon: MonthIcon },
+  { id: 'add', Icon: AddIcon },
 ] as const;
 
 export type Tab = (typeof TABS)[number]['id'];
 
 interface Props {
+  labels: Record<Tab, string>;
   activeTab: Tab;
   onSelect: (tab: Tab) => void;
 }
 
-export function BottomNav({ activeTab, onSelect }: Props) {
+export function BottomNav({ labels, activeTab, onSelect }: Props) {
   return (
     <nav className="bottomnav">
-      {TABS.map(({ id, label, Icon }) => (
+      {TABS.map(({ id, Icon }) => (
         <button key={id} className={id === activeTab ? 'navbtn active' : 'navbtn'} onClick={() => onSelect(id)}>
           <Icon />
-          <span className="navlabel">{label}</span>
+          <span className="navlabel">{labels[id]}</span>
           <span className="navdot" />
         </button>
       ))}

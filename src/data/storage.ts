@@ -1,0 +1,53 @@
+import type { ShiftEntry, ShiftType } from '../domain/shiftMath';
+
+// Same keys and JSON shapes as the original app, so existing data keeps working.
+export interface AppData {
+  shiftTypes: (ShiftType & { color: string })[];
+  shifts: Record<string, ShiftEntry[]>;
+  notes: Record<string, { id: string; text: string }[]>;
+  settings: { theme?: 'light' | 'dark'; language?: 'en' | 'es' | null };
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isId = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9_-]+$/.test(value);
+const isByDate = (value: unknown, isItem: (item: Record<string, unknown>) => boolean) =>
+  isObject(value) && Object.values(value).every((list) =>
+    Array.isArray(list) && list.every((item) => isObject(item) && isId(item.id) && isItem(item)));
+
+const validators: Record<keyof AppData, (value: unknown) => boolean> = {
+  shiftTypes: (value) => Array.isArray(value) && value.every((t) => isObject(t) && isId(t.id) && typeof t.name === 'string'),
+  shifts: (value) => isByDate(value, (entry) => isId(entry.typeId)),
+  notes: (value) => isByDate(value, (note) => typeof note.text === 'string'),
+  settings: isObject,
+};
+const KEYS = Object.keys(validators) as (keyof AppData)[];
+
+export function loadData() {
+  const data: AppData = { shiftTypes: [], shifts: {}, notes: {}, settings: {} };
+  const damaged: string[] = []; // reported to the user and never overwritten on load
+  for (const key of KEYS) {
+    try {
+      const raw = localStorage.getItem('rota:' + key);
+      if (raw === null) continue;
+      const value: unknown = JSON.parse(raw);
+      if (!validators[key](value)) throw new Error('Unexpected shape');
+      Object.assign(data, { [key]: value });
+    } catch {
+      damaged.push(key);
+    }
+  }
+  return { data, damaged };
+}
+
+export function parseBackup(text: string): AppData {
+  const backup: unknown = JSON.parse(text);
+  if (!isObject(backup) || backup.app !== 'rota' || backup.version !== 1 || !KEYS.every((key) => validators[key](backup[key]))) {
+    throw new Error('Invalid backup');
+  }
+  return backup as unknown as AppData;
+}
+
+export function saveData(data: AppData) {
+  for (const key of KEYS) localStorage.setItem('rota:' + key, JSON.stringify(data[key]));
+}
