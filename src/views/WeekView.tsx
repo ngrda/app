@@ -1,14 +1,10 @@
 import { useState } from 'react';
 import type { AppData } from '../data/storage';
 import { toDateKey } from '../domain/calendar';
+import { textColor } from '../domain/colors';
 import { shiftDurationHours } from '../domain/shiftMath';
 import { weekDays } from '../domain/week';
 import { NAMES, weekLabel } from '../i18n/dates';
-
-const textColor = (hex: string) => {
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return (r * 299 + g * 587 + b * 114) / 1000 >= 128 ? '#14161F' : '#FFFFFF';
-};
 
 export function WeekView({ data, language }: { data: AppData; language: 'en' | 'es' }) {
   const [cursor, setCursor] = useState(() => new Date());

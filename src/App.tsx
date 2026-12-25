@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { MonthView } from './views/MonthView';
 import { WeekView } from './views/WeekView';
+import { DayView } from './views/DayView';
 import { loadData, parseBackup, saveData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
@@ -59,7 +60,7 @@ export default function App() {
         </div>
       </header>
       <main id="view-root" className={activeTab === 'month' ? 'fullbleed' : ''}>
-        {activeTab === 'month' ? <MonthView data={data} language={language} /> : activeTab === 'week' ? <WeekView data={data} language={language} /> : <>
+        {activeTab === 'month' ? <MonthView data={data} language={language} /> : activeTab === 'week' ? <WeekView data={data} language={language} /> : activeTab === 'day' ? <DayView data={data} language={language} /> : <>
         {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
         <p>{data.shiftTypes.length} {text.types}</p>
         <p>{Object.keys(data.shifts).length} {text.days}</p>
