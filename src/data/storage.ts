@@ -5,7 +5,7 @@ export interface AppData {
   shiftTypes: (ShiftType & { color: string })[];
   shifts: Record<string, ShiftEntry[]>;
   notes: Record<string, { id: string; text: string }[]>;
-  settings: { theme?: 'light' | 'dark'; language?: 'en' | 'es' | null };
+  settings: { theme?: 'light' | 'dark'; language?: 'en' | 'es' | null; hourlyWage?: number | null; extraHourlyWage?: number | null };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

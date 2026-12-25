@@ -2,6 +2,8 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { MonthView } from './views/MonthView';
 import { WeekView } from './views/WeekView';
 import { DayView } from './views/DayView';
+import { ListView } from './views/ListView';
+import { MetricsView } from './views/MetricsView';
 import { loadData, parseBackup, saveData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
@@ -15,6 +17,7 @@ export default function App() {
   const [{ data, damaged }, setStore] = useState(loadData);
   const language = data.settings.language ?? (navigator.language.startsWith('es') ? 'es' : 'en');
   const text = TEXT[language];
+  const [panel, setPanel] = useState<'metrics' | 'settings' | null>(null);
 
   async function restore(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -41,6 +44,8 @@ export default function App() {
     root.style.setProperty('--accent-text', isDark ? '#14161F' : '#FFFFFF');
   }, [isDark]);
 
+  const view = panel ?? activeTab;
+
   return (
     <>
       <header className="topbar">
@@ -51,16 +56,16 @@ export default function App() {
           <h1>{text.title}</h1>
         </div>
         <div className="header-actions">
-          <button className="icon-btn" aria-label="Estadísticas"><MetricsIcon /></button>
+          <button className="icon-btn" aria-label="Estadísticas" onClick={() => setPanel('metrics')}><MetricsIcon /></button>
           <button className="icon-btn" aria-label="Tipos de turno"><TypesIcon /></button>
-          <button className="icon-btn" aria-label="Ajustes"><SettingsIcon /></button>
+          <button className="icon-btn" aria-label="Ajustes" onClick={() => setPanel('settings')}><SettingsIcon /></button>
           <button className="icon-btn" aria-label="Cambiar tema" onClick={() => setIsDark(!isDark)}>
             {isDark ? <SunThemeIcon /> : <MoonThemeIcon />}
           </button>
         </div>
       </header>
-      <main id="view-root" className={activeTab === 'month' ? 'fullbleed' : ''}>
-        {activeTab === 'month' ? <MonthView data={data} language={language} /> : activeTab === 'week' ? <WeekView data={data} language={language} /> : activeTab === 'day' ? <DayView data={data} language={language} /> : <>
+      <main id="view-root" className={view === 'month' ? 'fullbleed' : ''}>
+        {view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} /> : view === 'month' ? <MonthView data={data} language={language} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} /> : <>
         {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
         <p>{data.shiftTypes.length} {text.types}</p>
         <p>{Object.keys(data.shifts).length} {text.days}</p>
@@ -68,7 +73,7 @@ export default function App() {
         <label>{text.restore} <input type="file" accept="application/json" onChange={restore} /></label>
         </>}
       </main>
-      <BottomNav labels={text} activeTab={activeTab} onSelect={setActiveTab} />
+      <BottomNav labels={text} activeTab={activeTab} onSelect={(tab) => { setPanel(null); setActiveTab(tab); }} />
     </>
   );
 }
