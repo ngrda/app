@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
+import { MonthView } from './views/MonthView';
 import { loadData, parseBackup, saveData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
@@ -56,12 +57,14 @@ export default function App() {
           </button>
         </div>
       </header>
-      <main id="view-root">
+      <main id="view-root" className={activeTab === 'month' ? 'fullbleed' : ''}>
+        {activeTab === 'month' ? <MonthView data={data} language={language} /> : <>
         {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
         <p>{data.shiftTypes.length} {text.types}</p>
         <p>{Object.keys(data.shifts).length} {text.days}</p>
         <p>{Object.keys(data.notes).length} {text.notes}</p>
         <label>{text.restore} <input type="file" accept="application/json" onChange={restore} /></label>
+        </>}
       </main>
       <BottomNav labels={text} activeTab={activeTab} onSelect={setActiveTab} />
     </>
