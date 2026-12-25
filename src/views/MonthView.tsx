@@ -1,11 +1,7 @@
 import { useState } from 'react';
 import type { AppData } from '../data/storage';
 import { monthCells, toDateKey } from '../domain/calendar';
-
-const NAMES = {
-  en: { months: 'January,February,March,April,May,June,July,August,September,October,November,December', days: 'Mon,Tue,Wed,Thu,Fri,Sat,Sun' },
-  es: { months: 'Enero,Febrero,Marzo,Abril,Mayo,Junio,Julio,Agosto,Septiembre,Octubre,Noviembre,Diciembre', days: 'Lun,Mar,Mié,Jue,Vie,Sáb,Dom' },
-};
+import { NAMES } from '../i18n/dates';
 
 function abbreviation(name: string) {
   const parts = name.trim().split(/\s*(?:&|\by\b|\band\b)\s*/i).filter(Boolean);
