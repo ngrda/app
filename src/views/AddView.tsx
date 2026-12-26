@@ -9,15 +9,16 @@ interface Props {
   data: AppData;
   language: 'en' | 'es';
   editing: Editing | null;
+  start?: string;
   onSave: (changes: Partial<AppData>) => void;
 }
 
-export function AddView({ data, language, editing, onSave }: Props) {
+export function AddView({ data, language, editing, start, onSave }: Props) {
   const es = language === 'es';
   const entry = editing?.kind === 'shift' ? data.shifts[editing.date]?.find((item) => item.id === editing.id) : undefined;
   const note = editing?.kind === 'note' ? data.notes[editing.date]?.find((item) => item.id === editing.id) : undefined;
-  const [mode, setMode] = useState(editing?.kind ?? 'shift');
-  const [date, setDate] = useState(editing?.date ?? toDateKey(new Date()));
+  const [mode, setMode] = useState(editing?.kind ?? (start ? 'note' : 'shift'));
+  const [date, setDate] = useState(editing?.date ?? start ?? toDateKey(new Date()));
   const [typeId, setTypeId] = useState(entry?.typeId ?? '');
   const [text, setText] = useState(note?.text ?? '');
   const [time, setTime] = useState(note?.time ?? '');

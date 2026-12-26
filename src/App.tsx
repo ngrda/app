@@ -71,6 +71,14 @@ export default function App() {
     if (view === 'add') setActiveTab('list');
   }
 
+  const [start, setStart] = useState('');
+
+  function openDate(tab: 'add' | 'day', date: string) {
+    setEditing(null);
+    setStart(date);
+    setActiveTab(tab);
+  }
+
   function edit(next: Editing) {
     setEditing(next);
     setActiveTab('add');
@@ -96,10 +104,10 @@ export default function App() {
         </div>
       </header>
       <main id="view-root" className={view === 'month' ? 'fullbleed' : ''}>
-        {view === 'settings' ? <SettingsView data={data} language={language} isDark={isDark} onSave={update} onRestore={restore} /> : view === 'types' ? <TypesView data={data} language={language} onSave={update} /> : view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} onSave={update} /> : view === 'month' ? <MonthView data={data} language={language} onSave={update} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} /> : null}
+        {view === 'settings' ? <SettingsView data={data} language={language} isDark={isDark} onSave={update} onRestore={restore} /> : view === 'types' ? <TypesView data={data} language={language} onSave={update} /> : view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} start={start} onSave={update} /> : view === 'month' ? <MonthView data={data} language={language} onSave={update} onEdit={edit} onNote={(date) => openDate('add', date)} onDay={(date) => openDate('day', date)} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} start={start} /> : null}
         {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
       </main>
-      <BottomNav labels={text} activeTab={activeTab} onSelect={(tab) => { setPanel(null); setEditing(null); setActiveTab(tab); }} />
+      <BottomNav labels={text} activeTab={activeTab} onSelect={(tab) => { setPanel(null); setEditing(null); setStart(''); setActiveTab(tab); }} />
     </>
   );
 }

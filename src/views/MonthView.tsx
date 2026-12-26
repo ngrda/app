@@ -3,6 +3,7 @@ import type { AppData } from '../data/storage';
 import { paintDay } from '../domain/bulk';
 import { swipeStep } from '../domain/swipe';
 import { monthCells, toDateKey } from '../domain/calendar';
+import { DaySheet, type DayActions } from './DaySheet';
 import { NAMES } from '../i18n/dates';
 
 function abbreviation(name: string) {
@@ -23,13 +24,14 @@ function background(colors: string[]) {
   return `linear-gradient(135deg, ${colors.map((color, i) => `${color} ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
 }
 
-interface Props {
+interface Props extends DayActions {
   data: AppData;
   language: 'en' | 'es';
   onSave: (changes: Partial<AppData>) => void;
 }
 
-export function MonthView({ data, language, onSave }: Props) {
+export function MonthView({ data, language, onSave, ...actions }: Props) {
+  const [openDate, setOpenDate] = useState('');
   const [painting, setPainting] = useState(false);
   const start = useRef({ x: 0, y: 0 });
   const [selected, setSelected] = useState<string[]>([]);
@@ -78,7 +80,8 @@ export function MonthView({ data, language, onSave }: Props) {
             colors.length > 1 && 'multi-shift', notes.length > 0 && 'has-note', first && isLight(first) && 'note-on-light'];
           return (
             <button key={key} onClick={() => {
-              if (painting && typeIds.length) onSave({ shifts: paintDay(data.shifts, key, typeIds, () => crypto.randomUUID()) });
+              if (!painting) setOpenDate(key);
+              else if (typeIds.length) onSave({ shifts: paintDay(data.shifts, key, typeIds, () => crypto.randomUUID()) });
             }} className={classes.filter(Boolean).join(' ')} style={{ background: background(colors) }}>
               <span className="dnum">{date.getDate()}</span>
               {notes.length > 0 && (
@@ -96,6 +99,9 @@ export function MonthView({ data, language, onSave }: Props) {
           );
         })}
       </div>
+      {openDate && (
+        <DaySheet data={data} language={language} date={openDate} onSave={onSave} onClose={() => setOpenDate('')} {...actions} />
+      )}
     </>
   );
 }
