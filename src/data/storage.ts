@@ -5,7 +5,7 @@ export interface AppData {
   shiftTypes: (ShiftType & { color: string })[];
   shifts: Record<string, ShiftEntry[]>;
   notes: Record<string, { id: string; text: string; time?: string; notify?: boolean; notifyHours?: number }[]>;
-  settings: { theme?: 'light' | 'dark'; language?: 'en' | 'es' | null; hourlyWage?: number | null; extraHourlyWage?: number | null };
+  settings: { theme?: 'light' | 'dark'; language?: 'en' | 'es' | null; hourlyWage?: number | null; extraHourlyWage?: number | null; fontSize?: 'sm' | 'md' | 'lg' | 'xl' };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -55,3 +55,6 @@ export function saveData(data: AppData) {
 export function saveKey(key: keyof AppData, value: unknown) {
   localStorage.setItem('rota:' + key, JSON.stringify(value));
 }
+
+export const makeBackup = (data: AppData) =>
+  JSON.stringify({ app: 'rota', version: 1, exportedAt: new Date().toISOString(), ...data });
