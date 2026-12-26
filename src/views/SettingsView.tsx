@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react';
 import { makeBackup, type AppData } from '../data/storage';
 import { toDateKey } from '../domain/calendar';
+import { printReport, type Period } from '../printReport';
 
 interface Props {
   data: AppData;
@@ -59,6 +60,14 @@ export function SettingsView({ data, language, isDark, onSave, onRestore }: Prop
       <button className="btn" onClick={toggleReminders}>
         {settings.remindersEnabled ? (es ? 'Desactivar recordatorios' : 'Turn reminders off') : es ? 'Activar recordatorios' : 'Turn reminders on'}
       </button>
+      <div className="section-title">{es ? 'Exportar a PDF' : 'Export to PDF'}</div>
+      <div className="modeToggle">
+        {([['week', es ? 'Semana' : 'Week'], ['month', es ? 'Mes' : 'Month'], ['year', es ? 'Año' : 'Year']] as [Period, string][]).map(([period, label]) => (
+          <button key={period} onClick={() => {
+            if (!printReport(data, period, language)) window.alert(es ? 'Permite las ventanas emergentes' : 'Allow pop-ups');
+          }}>{label}</button>
+        ))}
+      </div>
       <div className="section-title">{es ? 'Datos' : 'Data'}</div>
       <button className="btn btn-primary" onClick={download}>{es ? 'Descargar copia de seguridad' : 'Download backup'}</button>
       <label>{es ? 'Restaurar copia' : 'Restore backup'} <input type="file" accept="application/json" onChange={onRestore} /></label>
