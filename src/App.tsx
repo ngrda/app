@@ -4,7 +4,8 @@ import { WeekView } from './views/WeekView';
 import { DayView } from './views/DayView';
 import { ListView } from './views/ListView';
 import { MetricsView } from './views/MetricsView';
-import { loadData, parseBackup, saveData } from './data/storage';
+import { AddView, type Editing } from './views/AddView';
+import { loadData, parseBackup, saveData, saveKey, type AppData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
 
@@ -45,6 +46,26 @@ export default function App() {
   }, [isDark]);
 
   const view = panel ?? activeTab;
+  const [editing, setEditing] = useState<Editing | null>(null);
+
+  function update(changes: Partial<AppData>) {
+    const keys = Object.keys(changes) as (keyof AppData)[];
+    if (keys.some((key) => damaged.includes(key))) return window.alert(text.damaged);
+    try {
+      keys.forEach((key) => saveKey(key, changes[key]));
+    } catch {
+      return window.alert(language === 'es' ? 'No se pudo guardar' : 'Could not save');
+    }
+    setStore(loadData());
+    setEditing(null);
+    setActiveTab('list');
+  }
+
+  function edit(next: Editing) {
+    setEditing(next);
+    setActiveTab('add');
+  }
+
 
   return (
     <>
@@ -65,7 +86,7 @@ export default function App() {
         </div>
       </header>
       <main id="view-root" className={view === 'month' ? 'fullbleed' : ''}>
-        {view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} /> : view === 'month' ? <MonthView data={data} language={language} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} /> : <>
+        {view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} onSave={update} /> : view === 'month' ? <MonthView data={data} language={language} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} /> : <>
         {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
         <p>{data.shiftTypes.length} {text.types}</p>
         <p>{Object.keys(data.shifts).length} {text.days}</p>
@@ -73,7 +94,7 @@ export default function App() {
         <label>{text.restore} <input type="file" accept="application/json" onChange={restore} /></label>
         </>}
       </main>
-      <BottomNav labels={text} activeTab={activeTab} onSelect={(tab) => { setPanel(null); setActiveTab(tab); }} />
+      <BottomNav labels={text} activeTab={activeTab} onSelect={(tab) => { setPanel(null); setEditing(null); setActiveTab(tab); }} />
     </>
   );
 }

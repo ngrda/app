@@ -4,7 +4,7 @@ import type { ShiftEntry, ShiftType } from '../domain/shiftMath';
 export interface AppData {
   shiftTypes: (ShiftType & { color: string })[];
   shifts: Record<string, ShiftEntry[]>;
-  notes: Record<string, { id: string; text: string }[]>;
+  notes: Record<string, { id: string; text: string; time?: string; notify?: boolean; notifyHours?: number }[]>;
   settings: { theme?: 'light' | 'dark'; language?: 'en' | 'es' | null; hourlyWage?: number | null; extraHourlyWage?: number | null };
 }
 
@@ -50,4 +50,8 @@ export function parseBackup(text: string): AppData {
 
 export function saveData(data: AppData) {
   for (const key of KEYS) localStorage.setItem('rota:' + key, JSON.stringify(data[key]));
+}
+
+export function saveKey(key: keyof AppData, value: unknown) {
+  localStorage.setItem('rota:' + key, JSON.stringify(value));
 }

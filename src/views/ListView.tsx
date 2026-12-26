@@ -1,9 +1,18 @@
 import { useState } from 'react';
 import type { AppData } from '../data/storage';
 import { toDateKey } from '../domain/calendar';
+import { remove } from '../domain/edit';
 import { listDates } from '../domain/list';
+import type { Editing } from './AddView';
 
-export function ListView({ data, language }: { data: AppData; language: 'en' | 'es' }) {
+interface Props {
+  data: AppData;
+  language: 'en' | 'es';
+  onSave: (changes: Partial<AppData>) => void;
+  onEdit: (editing: Editing) => void;
+}
+
+export function ListView({ data, language, onSave, onEdit }: Props) {
   const [query, setQuery] = useState('');
   const [showPast, setShowPast] = useState(false);
   const es = language === 'es';
@@ -13,6 +22,16 @@ export function ListView({ data, language }: { data: AppData; language: 'en' | '
   const visible = showPast || query ? dates : dates.filter((date) => date >= today);
   const format = (date: string) =>
     new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T00:00`));
+
+  const actions = (kind: Editing['kind'], date: string, id: string) => (
+    <>
+      <button className="icon-btn" aria-label={es ? 'Editar' : 'Edit'} onClick={() => onEdit({ kind, date, id })}>✎</button>
+      <button className="icon-btn" aria-label={es ? 'Borrar' : 'Delete'} onClick={() => {
+        if (!window.confirm(es ? '¿Borrar?' : 'Delete?')) return;
+        onSave(kind === 'shift' ? { shifts: remove(data.shifts, date, id) } : { notes: remove(data.notes, date, id) });
+      }}>✕</button>
+    </>
+  );
 
   return (
     <>
@@ -33,11 +52,13 @@ export function ListView({ data, language }: { data: AppData; language: 'en' | '
                 <div className="agenda-body">
                   <div className="agenda-name">{data.shiftTypes.find((type) => type.id === entry.typeId)?.name ?? '?'}</div>
                 </div>
+                {actions('shift', date, entry.id)}
               </div>
             ))}
             {(data.notes[date] ?? []).map((note) => (
               <div key={note.id} className="agenda-item note-item">
                 <div className="agenda-body"><div className="agenda-name">{note.text}</div></div>
+                {actions('note', date, note.id)}
               </div>
             ))}
           </div>
