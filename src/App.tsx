@@ -7,6 +7,7 @@ import { MetricsView } from './views/MetricsView';
 import { AddView, type Editing } from './views/AddView';
 import { TypesView } from './views/TypesView';
 import { SettingsView } from './views/SettingsView';
+import { useReminders } from './useReminders';
 import { loadData, parseBackup, saveData, saveKey, type AppData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
@@ -20,6 +21,7 @@ export default function App() {
   const [{ data, damaged }, setStore] = useState(loadData);
   const language = data.settings.language ?? (navigator.language.startsWith('es') ? 'es' : 'en');
   const text = TEXT[language];
+  useReminders(data, language);
 
   useEffect(() => {
     const zoom = { sm: 0.92, md: 1, lg: 1.12, xl: 1.24 }[data.settings.fontSize ?? 'md'];

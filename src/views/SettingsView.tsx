@@ -40,6 +40,12 @@ export function SettingsView({ data, language, isDark, onSave, onRestore }: Prop
     </label>
   );
 
+  async function toggleReminders() {
+    if (settings.remindersEnabled) return set({ remindersEnabled: false });
+    if ('Notification' in window && (await Notification.requestPermission()) === 'granted') return set({ remindersEnabled: true });
+    window.alert(es ? 'Este navegador no permite notificaciones' : 'This browser does not allow notifications');
+  }
+
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <div className="section-title">{es ? 'Idioma' : 'Language'}</div>
@@ -50,6 +56,9 @@ export function SettingsView({ data, language, isDark, onSave, onRestore }: Prop
       {toggle(SIZES, settings.fontSize ?? 'md', (value) => set({ fontSize: value as 'sm' | 'md' | 'lg' | 'xl' }))}
       {wage('hourlyWage', es ? 'Sueldo por hora' : 'Hourly wage')}
       {wage('extraHourlyWage', es ? 'Sueldo por hora extra' : 'Extra hourly wage')}
+      <button className="btn" onClick={toggleReminders}>
+        {settings.remindersEnabled ? (es ? 'Desactivar recordatorios' : 'Turn reminders off') : es ? 'Activar recordatorios' : 'Turn reminders on'}
+      </button>
       <div className="section-title">{es ? 'Datos' : 'Data'}</div>
       <button className="btn btn-primary" onClick={download}>{es ? 'Descargar copia de seguridad' : 'Download backup'}</button>
       <label>{es ? 'Restaurar copia' : 'Restore backup'} <input type="file" accept="application/json" onChange={onRestore} /></label>
