@@ -1,3 +1,4 @@
+import { defaultTypes } from '../domain/defaults';
 import type { ShiftEntry, ShiftType } from '../domain/shiftMath';
 
 // Same keys and JSON shapes as the original app, so existing data keeps working.
@@ -58,3 +59,9 @@ export function saveKey(key: keyof AppData, value: unknown) {
 
 export const makeBackup = (data: AppData) =>
   JSON.stringify({ app: 'rota', version: 1, exportedAt: new Date().toISOString(), ...data });
+
+// Only on first launch: deleted types never come back.
+export function seedIfFirstRun() {
+  if (localStorage.getItem('rota:shiftTypes') !== null) return;
+  saveKey('shiftTypes', defaultTypes(navigator.language.startsWith('es') ? 'es' : 'en', () => crypto.randomUUID()));
+}

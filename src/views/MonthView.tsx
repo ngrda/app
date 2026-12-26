@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AppData } from '../data/storage';
 import { paintDay } from '../domain/bulk';
+import { swipeStep } from '../domain/swipe';
 import { monthCells, toDateKey } from '../domain/calendar';
 import { NAMES } from '../i18n/dates';
 
@@ -30,6 +31,7 @@ interface Props {
 
 export function MonthView({ data, language, onSave }: Props) {
   const [painting, setPainting] = useState(false);
+  const start = useRef({ x: 0, y: 0 });
   const [selected, setSelected] = useState<string[]>([]);
   const typeIds = selected.filter((id) => data.shiftTypes.some((type) => type.id === id));
   const toggle = (id: string) => setSelected(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);
@@ -59,7 +61,13 @@ export function MonthView({ data, language, onSave }: Props) {
       <div className="month-grid-head">
         {NAMES[language].days.split(',').map((day) => <div key={day}>{day}</div>)}
       </div>
-      <div className="month-grid" style={{ gridTemplateRows: `repeat(${cells.length / 7}, 1fr)` }}>
+      <div className="month-grid"
+        onTouchStart={(e) => { start.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }; }}
+        onTouchEnd={(e) => {
+          const step = swipeStep(e.changedTouches[0]!.clientX - start.current.x, e.changedTouches[0]!.clientY - start.current.y);
+          if (step) move(step);
+        }}
+        style={{ gridTemplateRows: `repeat(${cells.length / 7}, 1fr)` }}>
         {cells.map(({ date, key, outside }) => {
           const ids = new Set((data.shifts[key] ?? []).map((entry) => entry.typeId));
           const types = data.shiftTypes.filter((type) => ids.has(type.id));
