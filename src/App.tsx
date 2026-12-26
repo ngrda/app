@@ -5,6 +5,7 @@ import { DayView } from './views/DayView';
 import { ListView } from './views/ListView';
 import { MetricsView } from './views/MetricsView';
 import { AddView, type Editing } from './views/AddView';
+import { TypesView } from './views/TypesView';
 import { loadData, parseBackup, saveData, saveKey, type AppData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
@@ -18,7 +19,7 @@ export default function App() {
   const [{ data, damaged }, setStore] = useState(loadData);
   const language = data.settings.language ?? (navigator.language.startsWith('es') ? 'es' : 'en');
   const text = TEXT[language];
-  const [panel, setPanel] = useState<'metrics' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'metrics' | 'settings' | 'types' | null>(null);
 
   async function restore(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -58,7 +59,7 @@ export default function App() {
     }
     setStore(loadData());
     setEditing(null);
-    setActiveTab('list');
+    if (panel !== 'types') setActiveTab('list');
   }
 
   function edit(next: Editing) {
@@ -78,7 +79,7 @@ export default function App() {
         </div>
         <div className="header-actions">
           <button className="icon-btn" aria-label="Estadísticas" onClick={() => setPanel('metrics')}><MetricsIcon /></button>
-          <button className="icon-btn" aria-label="Tipos de turno"><TypesIcon /></button>
+          <button className="icon-btn" aria-label="Tipos de turno" onClick={() => setPanel('types')}><TypesIcon /></button>
           <button className="icon-btn" aria-label="Ajustes" onClick={() => setPanel('settings')}><SettingsIcon /></button>
           <button className="icon-btn" aria-label="Cambiar tema" onClick={() => setIsDark(!isDark)}>
             {isDark ? <SunThemeIcon /> : <MoonThemeIcon />}
@@ -86,7 +87,7 @@ export default function App() {
         </div>
       </header>
       <main id="view-root" className={view === 'month' ? 'fullbleed' : ''}>
-        {view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} onSave={update} /> : view === 'month' ? <MonthView data={data} language={language} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} /> : <>
+        {view === 'types' ? <TypesView data={data} language={language} onSave={update} /> : view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} onSave={update} /> : view === 'month' ? <MonthView data={data} language={language} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} /> : <>
         {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
         <p>{data.shiftTypes.length} {text.types}</p>
         <p>{Object.keys(data.shifts).length} {text.days}</p>
