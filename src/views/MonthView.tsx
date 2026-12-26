@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AppData } from '../data/storage';
+import { paintDay } from '../domain/bulk';
 import { monthCells, toDateKey } from '../domain/calendar';
 import { NAMES } from '../i18n/dates';
 
@@ -21,7 +22,17 @@ function background(colors: string[]) {
   return `linear-gradient(135deg, ${colors.map((color, i) => `${color} ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
 }
 
-export function MonthView({ data, language }: { data: AppData; language: 'en' | 'es' }) {
+interface Props {
+  data: AppData;
+  language: 'en' | 'es';
+  onSave: (changes: Partial<AppData>) => void;
+}
+
+export function MonthView({ data, language, onSave }: Props) {
+  const [painting, setPainting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const typeIds = selected.filter((id) => data.shiftTypes.some((type) => type.id === id));
+  const toggle = (id: string) => setSelected(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);
   const [cursor, setCursor] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const cells = monthCells(cursor.getFullYear(), cursor.getMonth());
   const today = toDateKey(new Date());
@@ -33,6 +44,17 @@ export function MonthView({ data, language }: { data: AppData; language: 'en' | 
         <button className="icon-btn" aria-label="Previous month" onClick={() => move(-1)}>‹</button>
         <h2 className="date-heading" style={{ fontSize: 'calc(13px * var(--fs-mult, 1))' }}>{NAMES[language].months.split(',')[cursor.getMonth()]} {cursor.getFullYear()}</h2>
         <button className="icon-btn" aria-label="Next month" onClick={() => move(1)}>›</button>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+        <button className="week-chip" style={{ border: 'none' }} aria-pressed={painting} onClick={() => setPainting(!painting)}>
+          {painting ? (language === 'es' ? '✓ Listo' : '✓ Done') : language === 'es' ? '🖌 Pintar' : '🖌 Paint'}
+        </button>
+        {painting && data.shiftTypes.map((type) => (
+          <button key={type.id} className="week-chip" aria-pressed={typeIds.includes(type.id)} onClick={() => toggle(type.id)}
+            style={{ border: 'none', background: type.color, opacity: typeIds.includes(type.id) ? 1 : 0.4 }}>
+            {type.name}
+          </button>
+        ))}
       </div>
       <div className="month-grid-head">
         {NAMES[language].days.split(',').map((day) => <div key={day}>{day}</div>)}
@@ -47,7 +69,9 @@ export function MonthView({ data, language }: { data: AppData; language: 'en' | 
           const classes = ['day-cell', outside && 'outside', key === today && 'today', first && 'painted',
             colors.length > 1 && 'multi-shift', notes.length > 0 && 'has-note', first && isLight(first) && 'note-on-light'];
           return (
-            <button key={key} className={classes.filter(Boolean).join(' ')} style={{ background: background(colors) }}>
+            <button key={key} onClick={() => {
+              if (painting && typeIds.length) onSave({ shifts: paintDay(data.shifts, key, typeIds, () => crypto.randomUUID()) });
+            }} className={classes.filter(Boolean).join(' ')} style={{ background: background(colors) }}>
               <span className="dnum">{date.getDate()}</span>
               {notes.length > 0 && (
                 <div className="day-notes-wrap">

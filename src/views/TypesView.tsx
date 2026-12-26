@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AppData } from '../data/storage';
+import { RangeForm } from './RangeForm';
 import { deleteType } from '../domain/types';
 
 type Type = AppData['shiftTypes'][number];
@@ -15,6 +16,7 @@ interface Props {
 export function TypesView({ data, language, onSave }: Props) {
   const [draft, setDraft] = useState<Type | null>(null);
   const es = language === 'es';
+  const [rangeId, setRangeId] = useState('');
   const change = (changes: Partial<Type>) => setDraft((current) => current && { ...current, ...changes });
 
   function save(type: Type) {
@@ -29,6 +31,10 @@ export function TypesView({ data, language, onSave }: Props) {
   function destroy(type: Type) {
     const question = es ? `¿Eliminar "${type.name}" y todos sus turnos?` : `Delete "${type.name}" and all its shifts?`;
     if (window.confirm(question)) onSave(deleteType(data, type.id));
+  }
+
+  if (rangeId) {
+    return <RangeForm data={data} language={language} typeId={rangeId} onSave={onSave} onClose={() => setRangeId('')} />;
   }
 
   if (draft) {
@@ -65,6 +71,7 @@ export function TypesView({ data, language, onSave }: Props) {
         <div key={type.id} className="agenda-item">
           <span style={{ width: 16, height: 16, borderRadius: '50%', background: type.color }} />
           <div className="agenda-body"><div className="agenda-name">{type.name}</div></div>
+          <button className="icon-btn" aria-label={es ? 'Asignar por rango' : 'Assign range'} onClick={() => setRangeId(type.id)}>⇥</button>
           <button className="icon-btn" aria-label={es ? 'Editar' : 'Edit'} onClick={() => setDraft(type)}>✎</button>
           <button className="icon-btn" aria-label={es ? 'Borrar' : 'Delete'} onClick={() => destroy(type)}>✕</button>
         </div>
