@@ -11,3 +11,13 @@ createRoot(document.getElementById('app')!).render(
     <App />
   </StrictMode>,
 );
+
+function syncViewportHeight() {
+  const height = window.visualViewport?.height || window.innerHeight;
+  document.documentElement.style.setProperty('--vh', `${height * 0.01}px`);
+}
+syncViewportHeight();
+window.addEventListener('resize', syncViewportHeight);
+window.addEventListener('pageshow', syncViewportHeight);
+window.visualViewport?.addEventListener('resize', syncViewportHeight);
+window.visualViewport?.addEventListener('scroll', syncViewportHeight);

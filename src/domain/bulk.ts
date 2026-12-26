@@ -8,7 +8,7 @@ export function paintDay(shifts: Shifts, date: string, typeIds: string[], newId:
   let list = shifts[date] ?? [];
   for (const typeId of typeIds) {
     const found = list.find((entry) => entry.typeId === typeId);
-    list = found ? list.filter((entry) => entry !== found) : [...list, { id: newId(), typeId }];
+    list = found ? list.filter((entry) => entry !== found) : [...list, { id: newId(), typeId, notes: '' }];
   }
   const next = { ...shifts, [date]: list };
   if (list.length === 0) delete next[date];

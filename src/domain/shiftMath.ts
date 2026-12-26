@@ -10,6 +10,7 @@ export interface ShiftType {
 export interface ShiftEntry {
   id: string;
   typeId: string;
+  notes?: string;
 }
 
 const toMinutes = (time: string): number => {

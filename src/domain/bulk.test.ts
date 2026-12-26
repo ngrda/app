@@ -5,7 +5,7 @@ const id = () => 'n';
 
 it('paints on and off', () => {
   const painted = paintDay({}, 'd', ['a'], id);
-  expect(painted).toEqual({ d: [{ id: 'n', typeId: 'a' }] });
+  expect(painted).toEqual({ d: [{ id: 'n', typeId: 'a', notes: '' }] });
   expect(paintDay(painted, 'd', ['a'], id)).toEqual({});
 });
 

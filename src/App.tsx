@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useLayoutEffect, useState, type ChangeEvent } from 'react';
 import { MonthView } from './views/MonthView';
 import { WeekView } from './views/WeekView';
 import { DayView } from './views/DayView';
@@ -8,9 +8,18 @@ import { AddView, type Editing } from './views/AddView';
 import { TypesView } from './views/TypesView';
 import { SettingsView } from './views/SettingsView';
 import { useReminders } from './useReminders';
-import { loadData, parseBackup, saveData, saveKey, type AppData } from './data/storage';
+import { deviceLanguage, loadData, parseBackup, saveData, saveKey, type AppData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
+
+const PALETTES = {
+  violet: ['#6C5CE7', '#9C90FF'],
+  blue: ['#2F6FE4', '#7FB2FF'],
+  green: ['#15A05A', '#4ADE80'],
+  coral: ['#EA5B33', '#FF9270'],
+  pink: ['#DB3E8F', '#FF8FC4'],
+  teal: ['#0C8F82', '#5EEAD4'],
+} as const;
 
 const TEXT = {
   en: { list: 'List', day: 'Day', week: 'Week', month: 'Month', add: 'Add', title: 'Shift Planner', restore: 'Restore backup', types: 'shift types', days: 'days with shifts', notes: 'days with notes', damaged: 'Some saved data could not be read', invalid: 'Could not read that backup file', confirm: 'Replace your current data?' },
@@ -19,11 +28,11 @@ const TEXT = {
 
 export default function App() {
   const [{ data, damaged }, setStore] = useState(loadData);
-  const language = data.settings.language ?? (navigator.language.startsWith('es') ? 'es' : 'en');
+  const language = data.settings.language ?? deviceLanguage();
   const text = TEXT[language];
   useReminders(data, language);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const zoom = { sm: 0.92, md: 1, lg: 1.12, xl: 1.24 }[data.settings.fontSize ?? 'md'];
     document.documentElement.style.setProperty('--fs-mult', String(zoom));
   }, [data.settings.fontSize]);
@@ -38,21 +47,30 @@ export default function App() {
       if (!window.confirm(text.confirm)) return;
       saveData(restored);
       setStore(loadData());
-      setIsDark(restored.settings.theme !== 'light');
     } catch {
       window.alert(text.invalid);
     }
   }
 
   const [activeTab, setActiveTab] = useState<Tab>('month');
-  const [isDark, setIsDark] = useState(data.settings.theme !== 'light');
+  const isDark = data.settings.theme
+    ? data.settings.theme === 'dark'
+    : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const [cursor, setCursor] = useState(() => new Date());
+  const [paint, setPaint] = useState<string[] | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    document.title = text.title;
+  }, [text.title]);
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
-    root.style.setProperty('--accent', isDark ? '#9C90FF' : '#6C5CE7');
+    const palette = PALETTES[data.settings.palette ?? 'violet'] ?? PALETTES.violet;
+    root.style.setProperty('--accent', palette[isDark ? 1 : 0]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#14161F' : '#F7F7F3');
     root.style.setProperty('--accent-text', isDark ? '#14161F' : '#FFFFFF');
-  }, [isDark]);
+  }, [isDark, data.settings.palette]);
 
   const view = panel ?? activeTab;
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -67,7 +85,6 @@ export default function App() {
     }
     setStore(loadData());
     setEditing(null);
-    if (changes.settings?.theme) setIsDark(changes.settings.theme === 'dark');
     if (view === 'add') setActiveTab('list');
   }
 
@@ -90,21 +107,21 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark" style={{ background: 'none', boxShadow: 'none' }}>
-            <img src="/icons/app.png" alt="" style={{ width: '100%', height: '100%' }} />
+            <img id="brandIconImg" src="/icons/app.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           </div>
-          <h1>{text.title}</h1>
+          <h1 id="appNameHeading">{text.title}</h1>
         </div>
         <div className="header-actions">
-          <button className="icon-btn" aria-label="Estadísticas" onClick={() => setPanel('metrics')}><MetricsIcon /></button>
-          <button className="icon-btn" aria-label="Tipos de turno" onClick={() => setPanel('types')}><TypesIcon /></button>
-          <button className="icon-btn" aria-label="Ajustes" onClick={() => setPanel('settings')}><SettingsIcon /></button>
-          <button className="icon-btn" aria-label="Cambiar tema" onClick={() => update({ settings: { ...data.settings, theme: isDark ? 'light' : 'dark' } })}>
+          <button className="icon-btn" id="metricsHdrBtn" aria-label="Metrics" onClick={() => setPanel('metrics')}><MetricsIcon /></button>
+          <button className="icon-btn" aria-label="Manage shift types" onClick={() => setPanel('types')}><TypesIcon /></button>
+          <button className="icon-btn" aria-label="Settings" onClick={() => setPanel('settings')}><SettingsIcon /></button>
+          <button className="icon-btn" id="themeBtn" aria-label="Toggle theme" onClick={() => update({ settings: { ...data.settings, theme: isDark ? 'light' : 'dark' } })}>
             {isDark ? <SunThemeIcon /> : <MoonThemeIcon />}
           </button>
         </div>
       </header>
       <main id="view-root" className={view === 'month' ? 'fullbleed' : ''}>
-        {view === 'settings' ? <SettingsView data={data} language={language} isDark={isDark} onSave={update} onRestore={restore} /> : view === 'types' ? <TypesView data={data} language={language} onSave={update} /> : view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} start={start} onSave={update} /> : view === 'month' ? <MonthView data={data} language={language} onSave={update} onEdit={edit} onNote={(date) => openDate('add', date)} onDay={(date) => openDate('day', date)} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} start={start} /> : null}
+        {view === 'settings' ? <SettingsView data={data} language={language} isDark={isDark} onSave={update} onRestore={restore} /> : view === 'types' ? <TypesView data={data} language={language} onSave={update} /> : view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} start={start} onSave={update} /> : view === 'month' ? <MonthView cursor={cursor} setCursor={setCursor} paint={paint} setPaint={setPaint} data={data} language={language} onSave={update} onEdit={edit} onNote={(date) => openDate('add', date)} onDay={(date) => openDate('day', date)} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} start={start} /> : null}
         {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
       </main>
       <BottomNav labels={text} activeTab={activeTab} onSelect={(tab) => { setPanel(null); setEditing(null); setStart(''); setActiveTab(tab); }} />

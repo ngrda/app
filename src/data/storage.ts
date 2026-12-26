@@ -3,10 +3,15 @@ import type { ShiftEntry, ShiftType } from '../domain/shiftMath';
 
 // Same keys and JSON shapes as the original app, so existing data keeps working.
 export interface AppData {
-  shiftTypes: (ShiftType & { color: string })[];
+  shiftTypes: (ShiftType & { color: string; icon?: string })[];
   shifts: Record<string, ShiftEntry[]>;
   notes: Record<string, { id: string; text: string; time?: string; notify?: boolean; notifyHours?: number }[]>;
-  settings: { theme?: 'light' | 'dark'; language?: 'en' | 'es' | null; hourlyWage?: number | null; extraHourlyWage?: number | null; fontSize?: 'sm' | 'md' | 'lg' | 'xl'; remindersEnabled?: boolean };
+  settings: {
+    calendarStyle?: 'classic' | 'bars';
+    palette?: 'violet' | 'blue' | 'green' | 'coral' | 'pink' | 'teal';
+    theme?: 'light' | 'dark';
+    language?: 'en' | 'es' | null; hourlyWage?: number | null; extraHourlyWage?: number | null; fontSize?: 'sm' | 'md' | 'lg' | 'xl'; remindersEnabled?: boolean;
+  };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -60,8 +65,13 @@ export function saveKey(key: keyof AppData, value: unknown) {
 export const makeBackup = (data: AppData) =>
   JSON.stringify({ app: 'rota', version: 1, exportedAt: new Date().toISOString(), ...data });
 
+export function deviceLanguage() {
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+  return languages.some((language) => /^es/i.test(language)) ? 'es' : 'en';
+}
+
 // Only on first launch: deleted types never come back.
 export function seedIfFirstRun() {
   if (localStorage.getItem('rota:shiftTypes') !== null) return;
-  saveKey('shiftTypes', defaultTypes(navigator.language.startsWith('es') ? 'es' : 'en', () => crypto.randomUUID()));
+  saveKey('shiftTypes', defaultTypes(loadData().data.settings.language ?? deviceLanguage(), () => crypto.randomUUID()));
 }

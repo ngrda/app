@@ -20,9 +20,9 @@ export function BottomNav({ labels, activeTab, onSelect }: Props) {
   return (
     <nav className="bottomnav">
       {TABS.map(({ id, Icon }) => (
-        <button key={id} className={id === activeTab ? 'navbtn active' : 'navbtn'} onClick={() => onSelect(id)}>
+        <button key={id} data-tab={id} className={`navbtn${id === 'add' ? ' navbtn-add' : ''}${id === activeTab ? ' active' : ''}`} onClick={() => onSelect(id)}>
           <Icon />
-          <span className="navlabel">{labels[id]}</span>
+          <span className="navlabel" data-i18n={`nav_${id}`}>{labels[id]}</span>
           <span className="navdot" />
         </button>
       ))}
