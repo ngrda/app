@@ -1,4 +1,4 @@
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { toDateKey } from '../domain/calendar';
 import { textColor } from '../domain/colors';
 import { buildReport, type ReportRange } from '../domain/report';

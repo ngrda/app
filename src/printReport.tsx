@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import type { AppData } from './data/storage';
+import type { AppData } from './domain/appData';
 import type { ReportRange } from './domain/report';
 import { Report } from './views/Report';
 import css from './styles/report.css?inline';

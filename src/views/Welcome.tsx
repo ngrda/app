@@ -3,7 +3,7 @@ import { useDialog } from '../components/useDialog';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BellIcon, BlankCalendarIcon } from '../components/icons';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 
 interface Props {
   settings: AppData['settings'];

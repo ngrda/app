@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import { ShiftIcon, TrashIcon } from '../components/icons';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import type { ShiftEntry } from '../domain/shiftMath';
 import { DAY } from '../i18n/day';
 

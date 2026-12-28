@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { EditIcon, NoteIcon, ReminderIcon, ShiftIcon, TrashIcon } from '../components/icons';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { textColor } from '../domain/colors';
 import { remove } from '../domain/edit';
 import type { ShiftEntry } from '../domain/shiftMath';

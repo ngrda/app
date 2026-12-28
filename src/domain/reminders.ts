@@ -1,6 +1,7 @@
+import type { AppData } from './appData';
 import { toDateKey } from './calendar';
 
-type Notes = Record<string, { id: string; text: string; time?: string; notify?: boolean; notifyHours?: number }[]>;
+type Notes = AppData['notes'];
 
 // Every date is checked, so a long lead time can reach back into earlier days.
 export function dueReminders(notes: Notes, now: Date, fired: Record<string, number>) {

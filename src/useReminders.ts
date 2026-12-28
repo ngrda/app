@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { AppData } from './data/storage';
+import type { AppData } from './domain/appData';
 import { dueReminders, weeklyDigest } from './domain/reminders';
 import { showReminder } from './notifications';
 

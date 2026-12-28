@@ -1,7 +1,8 @@
+import type { UpdateAppData } from '../useAppData';
 import { newId } from '../domain/newId';
 import { abbreviation } from '../domain/shiftMath';
 import { useEffect, useRef, useState } from 'react';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { isLight } from '../domain/shiftColor';
 import { paintDay } from '../domain/bulk';
 import { swipeStep } from '../domain/swipe';
@@ -93,7 +94,7 @@ interface Props extends DayActions, PaintProps {
   data: AppData;
   cursor: Date;
   setCursor: (date: Date) => void;
-  onSave: (changes: Partial<AppData>) => boolean;
+  onSave: UpdateAppData;
 }
 
 export function MonthView({ data, language, cursor, setCursor, paint, setPaint, onSave, ...actions }: Props) {

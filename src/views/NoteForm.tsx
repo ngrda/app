@@ -1,9 +1,10 @@
+import type { UpdateAppData } from '../useAppData';
 import { enableNotifications } from '../notifications';
 import { newId } from '../domain/newId';
 import { useRef, useState } from 'react';
 import { BellIcon, CloseIcon, EditIcon, PlusIcon, TrashIcon } from '../components/icons';
 import { NoteTimeField } from '../components/NoteTimeField';
-import { loadData, type AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { remove, upsert } from '../domain/edit';
 import { ADD } from '../i18n/add';
 import type { Editing } from './AddView';
@@ -15,7 +16,7 @@ interface Props {
   quick?: boolean;
   editing?: Editing | null;
   onEdit: (editing: Editing) => void;
-  onSave: (changes: Partial<AppData>) => boolean;
+  onSave: UpdateAppData;
   onToast: (message: string) => void;
   onDone: () => void;
 }
@@ -39,8 +40,7 @@ export function NoteForm({ data, language, date, quick, editing, onEdit, onSave,
 
   async function enableReminders() {
     if (!await enableNotifications()) return onToast(t.reminders_denied);
-    const { settings } = loadData().data;
-    if (!settings.remindersEnabled) onSave({ settings: { ...settings, remindersEnabled: true } });
+    onSave(({ settings }) => ({ settings: { ...settings, remindersEnabled: true } }));
   }
 
   function saveNote() {

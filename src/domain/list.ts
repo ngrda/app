@@ -1,4 +1,4 @@
-import type { AppData } from '../data/storage';
+import type { AppData } from './appData';
 
 export function listGroups(data: Pick<AppData, 'shifts' | 'notes' | 'shiftTypes'>, query: string) {
   const { shifts, notes, shiftTypes } = data;

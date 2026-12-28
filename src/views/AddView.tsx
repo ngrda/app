@@ -1,7 +1,8 @@
+import type { UpdateAppData } from '../useAppData';
 import { newId } from '../domain/newId';
 import { useState } from 'react';
 import { BlankCalendarIcon, ChevronLeft, ChevronRight, LayersIcon, NoteIcon, PlusIcon, ShiftIcon } from '../components/icons';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { toDateKey } from '../domain/calendar';
 import { upsert } from '../domain/edit';
 import { ADD } from '../i18n/add';
@@ -21,7 +22,7 @@ interface Props {
   onMode: (mode: Editing['kind']) => void;
   onPick: (id: string) => void;
   onEdit: (editing: Editing) => void;
-  onSave: (changes: Partial<AppData>) => boolean;
+  onSave: UpdateAppData;
   onDone: () => void;
   onToast: (message: string) => void;
 }

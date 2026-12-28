@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CloseIcon, EditIcon, LayersIcon, PlusIcon, RangeIcon, ShiftIcon, TrashIcon } from '../components/icons';
 import { Sheet } from '../components/Sheet';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { textColor } from '../domain/colors';
 import { deleteType } from '../domain/types';
 import { SHIFT_TYPES } from '../i18n/shiftTypes';

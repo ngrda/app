@@ -1,7 +1,7 @@
 import { newId } from '../domain/newId';
 import { useState } from 'react';
 import { Sheet } from '../components/Sheet';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { assignRange, datesBetween, rangeError } from '../domain/bulk';
 import { toDateKey } from '../domain/calendar';
 import { SHIFT_TYPES } from '../i18n/shiftTypes';

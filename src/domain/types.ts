@@ -1,4 +1,4 @@
-import type { AppData } from '../data/storage';
+import type { AppData } from './appData';
 
 // Deleting a type also deletes every shift that uses it.
 export function deleteType(data: AppData, typeId: string): Pick<AppData, 'shiftTypes' | 'shifts'> {

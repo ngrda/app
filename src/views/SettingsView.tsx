@@ -1,8 +1,8 @@
 import { enableNotifications } from '../notifications';
-import { useRef, type ChangeEvent } from 'react';
+import { useRef } from 'react';
 import { Sheet } from '../components/Sheet';
 import { WageField } from '../components/WageField';
-import { makeBackup, type AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { toDateKey } from '../domain/calendar';
 import { METRICS } from '../i18n/metrics';
 import { reportRange } from '../domain/report';
@@ -16,12 +16,13 @@ interface Props {
   weekCursor: Date;
   isDark: boolean;
   onSave: (changes: Partial<AppData>) => boolean;
-  onRestore: (event: ChangeEvent<HTMLInputElement>) => void;
+  onBackup: () => string;
+  onRestore: (file: File) => void;
   onClose: () => void;
   onToast: (message: string) => void;
 }
 
-export function SettingsView({ data, incomplete, language, monthCursor, weekCursor, isDark, onSave, onRestore, onClose, onToast }: Props) {
+export function SettingsView({ data, incomplete, language, monthCursor, weekCursor, isDark, onSave, onBackup, onRestore, onClose, onToast }: Props) {
   const es = language === 'es';
   const title = es ? 'Ajustes' : 'Settings';
   const { settings } = data;
@@ -36,7 +37,7 @@ export function SettingsView({ data, incomplete, language, monthCursor, weekCurs
       ? 'No se pudieron leer todos los datos. ¿Descargar una copia parcial con los datos disponibles?'
       : 'Some data could not be read. Download a partial backup of the available data?')) return;
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([makeBackup(data)], { type: 'application/json' }));
+    link.href = URL.createObjectURL(new Blob([onBackup()], { type: 'application/json' }));
     link.download = `rota-backup-${incomplete ? 'partial-' : ''}${toDateKey(new Date())}.json`;
     document.body.appendChild(link);
     link.click();
@@ -134,7 +135,11 @@ export function SettingsView({ data, incomplete, language, monthCursor, weekCurs
             <button className="btn btn-primary" onClick={download}>{es ? 'Descargar copia' : 'Download backup'}</button>
             <button className="btn btn-ghost" onClick={() => file.current?.click()}>{es ? 'Restaurar copia' : 'Restore backup'}</button>
           </div>
-          <input hidden ref={file} type="file" accept=".json,application/json" onChange={onRestore} />
+          <input hidden ref={file} type="file" accept=".json,application/json" onChange={(event) => {
+            const selected = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (selected) onRestore(selected);
+          }} />
         </div>
         <button className="btn btn-danger" onClick={clearShifts}>{es ? 'Borrar los turnos asignados' : 'Delete assigned shifts'}</button>
       </div>

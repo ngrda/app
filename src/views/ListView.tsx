@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState } from 'react';
 import { BlankCalendarIcon } from '../components/icons';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { toDateKey } from '../domain/calendar';
 import { remove, upsert } from '../domain/edit';
 import { listGroups } from '../domain/list';

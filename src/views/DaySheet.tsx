@@ -1,8 +1,9 @@
+import type { UpdateAppData } from '../useAppData';
 import { newId } from '../domain/newId';
 import { ShiftIcon } from '../components/icons';
 import { NoteForm } from './NoteForm';
 import { Sheet } from '../components/Sheet';
-import { type AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { remove, upsert } from '../domain/edit';
 import { isLight } from '../domain/shiftColor';
 import { DAY_SHEET } from '../i18n/daySheet';
@@ -18,7 +19,7 @@ interface Props extends DayActions {
   data: AppData;
   language: 'en' | 'es';
   date: string;
-  onSave: (changes: Partial<AppData>) => boolean;
+  onSave: UpdateAppData;
   onClose: () => void;
 }
 

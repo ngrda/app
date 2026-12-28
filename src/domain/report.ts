@@ -1,4 +1,4 @@
-import type { AppData } from '../data/storage';
+import type { AppData } from './appData';
 import { NAMES, weekLabel } from '../i18n/dates';
 import { monthCells } from './calendar';
 import { shiftDurationHours } from './shiftMath';

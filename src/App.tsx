@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useLayoutEffect, useEffect, useState, type ChangeEvent } from 'react';
+import { useLayoutEffect, useEffect, useState } from 'react';
 import { toDateKey } from './domain/calendar';
 import { MonthView } from './views/MonthView';
 import { WeekView } from './views/WeekView';
@@ -11,67 +11,27 @@ import { TypesView } from './views/TypesView';
 import { Welcome } from './views/Welcome';
 import { SettingsView } from './views/SettingsView';
 import { useReminders } from './useReminders';
-import { deviceLanguage, loadData, parseBackup, saveData, type AppData } from './data/storage';
+import { useAppData } from './useAppData';
+import { useTheme } from './useTheme';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
 
-const PALETTES = {
-  violet: ['#6C5CE7', '#9C90FF'],
-  blue: ['#2F6FE4', '#7FB2FF'],
-  green: ['#15A05A', '#4ADE80'],
-  coral: ['#EA5B33', '#FF9270'],
-  pink: ['#DB3E8F', '#FF8FC4'],
-  teal: ['#0C8F82', '#5EEAD4'],
-} as const;
-
 const TEXT = {
-  en: { list: 'List', day: 'Day', week: 'Week', month: 'Month', add: 'Add', title: 'Shift Planner', restore: 'Restore backup', types: 'shift types', days: 'days with shifts', notes: 'days with notes', damaged: 'Some saved data could not be read', invalid: 'Could not read that backup file', confirm: 'Replace your current data?' },
-  es: { list: 'Lista', day: 'Día', week: 'Semana', month: 'Mes', add: 'Añadir', title: 'Turno Plan', restore: 'Restaurar copia', types: 'tipos de turno', days: 'días con turnos', notes: 'días con notas', damaged: 'Algunos datos guardados no se pudieron leer', invalid: 'No se pudo leer esa copia', confirm: '¿Reemplazar tus datos actuales?' },
+  en: { list: 'List', day: 'Day', week: 'Week', month: 'Month', add: 'Add', title: 'Shift Planner' },
+  es: { list: 'Lista', day: 'Día', week: 'Semana', month: 'Mes', add: 'Añadir', title: 'Turno Plan' },
 };
 
 export default function App({ storageReady }: { storageReady: boolean }) {
-  const [{ data, damaged }, setStore] = useState(loadData);
-  const language = data.settings.language ?? deviceLanguage();
+  const { data, damaged, damagedMessage, language, update, backup, restore } = useAppData();
+  const isDark = useTheme(data.settings);
   const text = TEXT[language];
   useReminders(data, language);
 
-  useLayoutEffect(() => {
-    const zoom = { sm: 0.92, md: 1, lg: 1.12, xl: 1.24 }[data.settings.fontSize ?? 'md'];
-    document.documentElement.style.setProperty('--fs-mult', String(zoom));
-  }, [data.settings.fontSize]);
   const [panel, setPanel] = useState<'settings' | null>(null);
   const [metricsPeriod, setMetricsPeriod] = useState<'week' | 'month'>('week');
   const [typesOpen, setTypesOpen] = useState(false);
 
-  async function restore(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      const restored = parseBackup(await file.text());
-      if (!window.confirm(text.confirm)) return;
-      try {
-        saveData(restored);
-      } catch {
-        window.alert(language === 'es' ? 'No se pudo guardar la copia. Comprueba el espacio disponible.' : 'Could not save the backup. Check available storage.');
-        return;
-      }
-      setPanel(null);
-      setEditing(null);
-      setPaint(null);
-      setSelectedTypeId('');
-      setActiveTab('month');
-      setStore(loadData());
-      showToast(language === 'es' ? 'Copia restaurada' : 'Backup restored');
-    } catch {
-      window.alert(text.invalid);
-    }
-  }
-
   const [activeTab, setActiveTab] = useState<Tab | 'metrics'>('month');
-  const isDark = data.settings.theme
-    ? data.settings.theme === 'dark'
-    : window.matchMedia('(prefers-color-scheme: dark)').matches;
   const [listQuery, setListQuery] = useState('');
   const [showPast, setShowPast] = useState(false);
   const [weekCursor, setWeekCursor] = useState(() => new Date());
@@ -83,16 +43,6 @@ export default function App({ storageReady }: { storageReady: boolean }) {
     document.title = text.title;
   }, [language, text.title]);
 
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', isDark);
-    const palette = PALETTES[data.settings.palette ?? 'violet'] ?? PALETTES.violet;
-    root.style.setProperty('--accent', palette[isDark ? 1 : 0]);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#14161F' : '#F7F7F3');
-    root.style.setProperty('--accent-text', isDark ? '#14161F' : '#FFFFFF');
-  }, [isDark, data.settings.palette]);
-
-  const view = activeTab;
   const [editing, setEditing] = useState<Editing | null>(null);
 
   const [toast, setToast] = useState<{ message: string; id: number } | null>(null);
@@ -105,22 +55,6 @@ export default function App({ storageReady }: { storageReady: boolean }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  function update(changes: Partial<AppData>) {
-    const keys = Object.keys(changes) as (keyof AppData)[];
-    if (keys.some((key) => damaged.includes(key))) {
-      window.alert(text.damaged);
-      return false;
-    }
-    try {
-      saveData(changes);
-    } catch {
-      window.alert(language === 'es' ? 'No se pudo guardar' : 'Could not save');
-      return false;
-    }
-    setStore(loadData());
-    return true;
-  }
-
   const [dayCursor, setDayCursor] = useState(() => new Date());
   const day = toDateKey(dayCursor);
   const setDay = (key: string) => setDayCursor(new Date(`${key}T00:00`));
@@ -128,6 +62,16 @@ export default function App({ storageReady }: { storageReady: boolean }) {
   const [addMode, setAddMode] = useState<Editing['kind']>('shift');
   const [selectedTypeId, setSelectedTypeId] = useState('');
   const [returnTab, setReturnTab] = useState<Tab | 'metrics'>('day');
+
+  async function restoreBackup(file: File) {
+    if (!await restore(file)) return;
+    setPanel(null);
+    setEditing(null);
+    setPaint(null);
+    setSelectedTypeId('');
+    setActiveTab('month');
+    showToast(language === 'es' ? 'Copia restaurada' : 'Backup restored');
+  }
 
   function openDay(date: string) {
     setEditing(null);
@@ -187,30 +131,30 @@ export default function App({ storageReady }: { storageReady: boolean }) {
         </div>
       </header>
       {panel === 'settings' && <SettingsView incomplete={damaged.length > 0} data={data} language={language} isDark={isDark} onSave={update}
-        monthCursor={cursor} weekCursor={weekCursor} onRestore={restore} onClose={() => setPanel(null)} onToast={showToast} />}
+        monthCursor={cursor} weekCursor={weekCursor} onBackup={backup} onRestore={restoreBackup} onClose={() => setPanel(null)} onToast={showToast} />}
       {!storageReady && <p role="alert">{language === 'es' ? 'No se pudo iniciar el almacenamiento. Comprueba los permisos y el espacio disponible.' : 'Storage unavailable. Check permissions and available space.'}</p>}
-      {storageReady && damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
-      <main id="view-root" className={view === 'month' ? 'fullbleed' : ''}>
-        {view === 'metrics' && (
+      {storageReady && damaged.length > 0 && <p role="alert">{damagedMessage}: {damaged.join(', ')}</p>}
+      <main id="view-root" className={activeTab === 'month' ? 'fullbleed' : ''}>
+        {activeTab === 'metrics' && (
           <MetricsView data={data} language={language} period={metricsPeriod} onPeriod={setMetricsPeriod} onSave={update} />
         )}
-        {view === 'list' && (
+        {activeTab === 'list' && (
           <ListView data={data} language={language} onSave={update} onEdit={edit} onDay={openDay} onToast={showToast}
             query={listQuery} onQuery={setListQuery} showPast={showPast} onTogglePast={() => setShowPast(!showPast)} />
         )}
-        {view === 'add' && (
+        {activeTab === 'add' && (
           <AddView data={data} language={language} editing={editing} date={dayCursor} mode={addMode}
             typeId={selectedTypeId} onDate={setDayCursor} onMode={changeMode} onPick={setSelectedTypeId}
             onSave={update} onEdit={edit} onDone={finishAdd} onToast={showToast} />
         )}
-        {view === 'month' && (
+        {activeTab === 'month' && (
           <MonthView cursor={cursor} setCursor={setCursor} paint={paint} setPaint={setPaint}
             data={data} language={language} onSave={update} onEdit={edit} onToast={showToast} onDay={openDay} />
         )}
-        {view === 'week' && (
+        {activeTab === 'week' && (
           <WeekView data={data} language={language} cursor={weekCursor} setCursor={setWeekCursor} onDay={openDay} />
         )}
-        {view === 'day' && (
+        {activeTab === 'day' && (
           <DayView data={data} language={language} date={dayCursor} onDate={setDay}
             onBack={dayOrigin ? () => selectTab(dayOrigin) : undefined}
             onAdd={addFromDay} onTypes={() => setTypesOpen(true)} onSave={update} onToast={showToast} />

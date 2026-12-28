@@ -1,6 +1,6 @@
 import { WageField } from '../components/WageField';
 import { useState, type ReactNode } from 'react';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { monthCells } from '../domain/calendar';
 import { calculateMetrics, calculatePay } from '../domain/metrics';
 import { weekDays } from '../domain/week';

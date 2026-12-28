@@ -2,7 +2,7 @@ import { newId } from '../domain/newId';
 import { useState } from 'react';
 import { Sheet } from '../components/Sheet';
 import { ShiftIconGrid } from '../components/icons';
-import type { AppData } from '../data/storage';
+import type { AppData } from '../domain/appData';
 import { SHIFT_TYPES } from '../i18n/shiftTypes';
 
 const colors = ['#6C5CE7', '#FFA94D', '#FF6B4A', '#2DD4BF', '#52B788', '#FF5C8A', '#4D96FF', '#FFD93D', '#E5484D', '#8890A6', '#5B5FEF', '#22D3EE'];
