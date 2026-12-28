@@ -17,11 +17,15 @@ export function Welcome({ settings, language, onSave, onToast }: Props) {
   const [dismissed, setDismissed] = useState(false);
   // Older React saves have the chosen values but no onboarding flags.
   const calendar = !(settings.calendarStyleAsked ?? !!settings.calendarStyle);
+  const chooseLanguage = calendar && !settings.language;
   const digest = !(settings.weeklyDigestAsked ?? (settings.weeklyDigestEnabled !== undefined));
   const open = !dismissed && (calendar || digest);
   const es = language === 'es';
 
-  const dialog = useDialog(() => setDismissed(true), open);
+  const dialog = useDialog(() => {
+    if (chooseLanguage) save({ language });
+    setDismissed(true);
+  }, open);
 
   if (!open) return null;
 
@@ -39,9 +43,16 @@ export function Welcome({ settings, language, onSave, onToast }: Props) {
 
   return createPortal(
     <div className="overlay welcome">
-      <div className="sheet" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div className="sheet" ref={dialog} tabIndex={-1} role="dialog" lang={chooseLanguage ? 'en' : language} aria-modal="true" aria-labelledby="welcome-title">
         <div className="brand-mark">{calendar ? <BlankCalendarIcon /> : <BellIcon />}</div>
-        {calendar ? <>
+        {chooseLanguage ? <>
+          <h2 id="welcome-title">Which language do you prefer?</h2>
+          <p>You can change this later in Settings.</p>
+          <button key="es" type="button" className="btn btn-ghost" lang="es"
+            onClick={() => save({ language: 'es' })}>Español</button>
+          <button key="en" type="button" className="btn btn-ghost" lang="en"
+            onClick={() => save({ language: 'en' })}>English</button>
+        </> : calendar ? <>
           <h2 id="welcome-title">{es ? 'Elige tu estilo de calendario' : 'Pick your calendar style'}</h2>
           <p>{es ? 'Elige la vista de mes que más te guste. Puedes cambiarla en Ajustes.'
             : 'Choose your preferred month view. You can change it later in Settings.'}</p>

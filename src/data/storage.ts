@@ -132,6 +132,12 @@ export function recoverWrite() {
 }
 
 export function saveData(changes: Partial<AppData>) {
+  // Seed the localized defaults in the same write as the first language choice.
+  const language = changes.settings?.language;
+  if (language && !changes.shiftTypes && !changes.shifts
+    && localStorage.getItem('rota:shiftTypes') === null && localStorage.getItem('rota:shifts') === null) {
+    changes = { ...changes, shiftTypes: defaultTypes(language, newId) };
+  }
   const entries = KEYS.filter(key => key in changes).map(key => {
     const value = changes[key];
     if (!validators[key](value)) throw new Error('Invalid ' + key);
@@ -167,8 +173,9 @@ export function initializeStorage() {
     recoverWrite();
     const { data, damaged } = loadData();
     if (localStorage.getItem('rota:shiftTypes') === null) {
-      if (localStorage.getItem('rota:shifts') === null) {
-        saveData({ shiftTypes: defaultTypes(data.settings.language ?? deviceLanguage(), newId) });
+      const { language, calendarStyleAsked, calendarStyle } = data.settings;
+      if ((language || calendarStyleAsked || calendarStyle) && localStorage.getItem('rota:shifts') === null) {
+        saveData({ shiftTypes: defaultTypes(language ?? deviceLanguage(), newId) });
       }
     } else if (!damaged.includes('shiftTypes')) {
       // Persist migrated types once. saveData skips unchanged values.
