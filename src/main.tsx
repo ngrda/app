@@ -18,6 +18,8 @@ function syncViewportHeight() {
   document.documentElement.style.setProperty('--vh', `${height * 0.01}px`);
 }
 syncViewportHeight();
+// Safari can allow pinch zoom even when the viewport specifies a fixed scale.
+document.addEventListener('gesturestart', event => event.preventDefault(), { passive: false });
 window.addEventListener('resize', syncViewportHeight);
 window.addEventListener('pageshow', syncViewportHeight);
 window.visualViewport?.addEventListener('resize', syncViewportHeight);

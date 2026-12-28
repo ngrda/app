@@ -114,7 +114,7 @@ export function MonthView({ data, language, cursor, setCursor, paint, setPaint, 
     const element = area.current!;
     let start: Touch | undefined;
     function begin(event: TouchEvent) {
-      if (event.touches.length === 1) start = event.touches[0];
+      start = event.touches.length === 1 ? event.touches[0] : undefined;
     }
     function end(event: TouchEvent) {
       if (!start) return;
