@@ -76,12 +76,12 @@ export function DayView({ data, language, date, onDate, onBack, onAdd, onTypes, 
     <>
       {onBack && <div className="day-pullback-hint" onClick={onBack} aria-label={t.back}><ChevronDown /></div>}
       <div className="dateflip">
-        <button className="icon-btn" aria-label="Previous day" onClick={() => move(-1)}><ChevronLeft /></button>
-        <div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={() => setPicker(true)}>
-          <div className="today-label">{today ? t.today : weekday.charAt(0).toUpperCase() + weekday.slice(1)}</div>
-          <h2 className="date-heading">{date.toLocaleDateString(language, { dateStyle: 'long' })}</h2>
-        </div>
-        <button className="icon-btn" aria-label="Next day" onClick={() => move(1)}><ChevronRight /></button>
+        <button className="icon-btn" aria-label={language === 'es' ? 'Día anterior' : 'Previous day'} onClick={() => move(-1)}><ChevronLeft /></button>
+        <button className="picker-trigger" aria-haspopup="dialog" onClick={() => setPicker(true)}>
+          <span className="today-label">{today ? t.today : weekday.charAt(0).toUpperCase() + weekday.slice(1)}</span>
+          <span className="date-heading">{date.toLocaleDateString(language, { dateStyle: 'long' })}</span>
+        </button>
+        <button className="icon-btn" aria-label={language === 'es' ? 'Día siguiente' : 'Next day'} onClick={() => move(1)}><ChevronRight /></button>
       </div>
       {!hasAgenda && !hasTimeline && (
         <div className="empty-state">

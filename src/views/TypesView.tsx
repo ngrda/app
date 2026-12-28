@@ -55,8 +55,8 @@ export function TypesView({ data, language, onSave, onClose, onDeleted, onToast 
   }
 
   return (
-    <Sheet key={data.shiftTypes.length} title={t.shift_types_title} onClose={onClose}>
-      <h2>{t.shift_types_title}<button className="icon-btn" onClick={onClose}><CloseIcon /></button></h2>
+    <Sheet language={language} key={data.shiftTypes.length} title={t.shift_types_title} onClose={onClose}>
+      <h2>{t.shift_types_title}<button className="icon-btn" aria-label={language === 'es' ? 'Cerrar' : 'Close'} onClick={onClose}><CloseIcon /></button></h2>
       {data.shiftTypes.map((type) => (
         <div key={type.id} className="shifttype-row">
           <div className="shifttype-swatch" style={{ background: type.color, color: textColor(type.color) }}>
@@ -70,9 +70,9 @@ export function TypesView({ data, language, onSave, onClose, onDeleted, onToast 
               : type.isVacation ? t.vacation : t.not_counted_work}</div>
           </div>
           <div className="shifttype-actions">
-            <button aria-label="Assign to range" onClick={() => setAction({ kind: 'range', type })}><RangeIcon /></button>
-            <button aria-label="Edit" onClick={() => setAction({ kind: 'edit', type })}><EditIcon /></button>
-            <button aria-label="Delete" onClick={() => destroy(type)}><TrashIcon /></button>
+            <button aria-label={language === 'es' ? 'Asignar a un periodo' : 'Assign to range'} onClick={() => setAction({ kind: 'range', type })}><RangeIcon /></button>
+            <button aria-label={language === 'es' ? 'Editar' : 'Edit'} onClick={() => setAction({ kind: 'edit', type })}><EditIcon /></button>
+            <button aria-label={language === 'es' ? 'Eliminar' : 'Delete'} onClick={() => destroy(type)}><TrashIcon /></button>
           </div>
         </div>
       ))}

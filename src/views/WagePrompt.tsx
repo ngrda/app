@@ -1,3 +1,4 @@
+import { useDialog } from '../components/useDialog';
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ExtraWageIcon, WageIcon } from '../components/icons';
@@ -8,28 +9,26 @@ interface Props {
   language: 'es' | 'en';
   extra: boolean;
   value?: number | null;
+  onDismiss: () => void;
   onAnswer: (value: number | null) => void;
 }
 
-export function WagePrompt({ language, extra, value, onAnswer }: Props) {
+export function WagePrompt({ language, extra, value, onDismiss, onAnswer }: Props) {
   const t = METRICS[language];
+  const dialog = useDialog(onDismiss);
   const input = useRef<HTMLInputElement>(null);
   const title = extra ? t.extra_wage_onboarding_title : t.wage_onboarding_title;
 
   useLayoutEffect(() => {
-    document.documentElement.classList.add('modal-open');
-    document.body.classList.add('modal-open');
     const timer = window.setTimeout(() => input.current?.focus(), 60);
     return () => {
       window.clearTimeout(timer);
-      document.documentElement.classList.remove('modal-open');
-      document.body.classList.remove('modal-open');
     };
   }, []);
 
   return createPortal(
     <div className="overlay" style={{ alignItems: 'center' }}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} style={{
+      <div className="sheet" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} style={{
         borderRadius: 24, maxWidth: 400, textAlign: 'center', padding: '32px 24px calc(28px + var(--safe-bottom))',
       }}>
         <div className="brand-mark" style={{ margin: '0 auto 16px', width: 44, height: 44 }}>

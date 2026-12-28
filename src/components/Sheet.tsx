@@ -1,14 +1,17 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialog } from './useDialog';
 import { CloseIcon } from './icons';
 
 interface Props {
   children: ReactNode;
   onClose: () => void;
-  title?: string;
+  title: string;
+  language: 'es' | 'en';
 }
 
-export function Sheet({ children, onClose, title }: Props) {
+export function Sheet({ children, onClose, title, language }: Props) {
+  const dialog = useDialog(onClose);
   const panel = useRef<HTMLDivElement>(null);
   const grip = useRef<HTMLDivElement>(null);
 
@@ -51,8 +54,6 @@ export function Sheet({ children, onClose, title }: Props) {
       if (distance < 4) close.current();
     }
 
-    document.documentElement.classList.add('modal-open');
-    document.body.classList.add('modal-open');
     const events = new AbortController();
     const { signal } = events;
     handle.addEventListener('pointerdown', down, { signal });
@@ -66,8 +67,6 @@ export function Sheet({ children, onClose, title }: Props) {
     return () => {
       events.abort();
       window.clearTimeout(timer);
-      document.documentElement.classList.remove('modal-open');
-      document.body.classList.remove('modal-open');
     };
   }, []);
 
@@ -75,9 +74,9 @@ export function Sheet({ children, onClose, title }: Props) {
     <div className="overlay" onClick={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <div className="sheet-wrap">
-        <button className="sheet-close" aria-label="Close" onClick={onClose}><CloseIcon /></button>
-        <div className="sheet" ref={panel} role="dialog" aria-modal="true" aria-label={title}>
+      <div className="sheet-wrap" ref={dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+        <button className="sheet-close" aria-label={language === 'es' ? 'Cerrar' : 'Close'} onClick={onClose}><CloseIcon /></button>
+        <div className="sheet" ref={panel}>
           <div className="sheet-handle" ref={grip} />
           {children}
         </div>

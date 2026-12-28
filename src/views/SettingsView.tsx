@@ -1,3 +1,4 @@
+import { enableNotifications } from '../notifications';
 import { useRef, type ChangeEvent } from 'react';
 import { Sheet } from '../components/Sheet';
 import { WageField } from '../components/WageField';
@@ -71,13 +72,7 @@ export function SettingsView({ data, incomplete, language, monthCursor, weekCurs
   function notification(key: 'remindersEnabled' | 'weeklyDigestEnabled', hint: string, enable: string, disable: string) {
     async function change() {
       if (settings[key]) return set({ [key]: false });
-      try {
-        if ('Notification' in window && await Notification.requestPermission() === 'granted') {
-          return set({ [key]: true });
-        }
-      } catch {
-        // Some mobile browsers expose Notification without supporting permission requests.
-      }
+      if (await enableNotifications()) return set({ [key]: true });
       window.alert(es ? 'No se pudieron activar las notificaciones en este navegador.' : 'Could not enable notifications in this browser.');
     }
     return (
@@ -91,7 +86,7 @@ export function SettingsView({ data, incomplete, language, monthCursor, weekCurs
   }
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet language={language} title={title} onClose={onClose}>
       <div className="settings">
         <h2>{title}</h2>
         {toggle(es ? 'Idioma' : 'Language', language, [['es', 'Español'], ['en', 'English']], language => set({ language }))}

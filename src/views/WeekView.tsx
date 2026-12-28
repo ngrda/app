@@ -26,14 +26,14 @@ export function WeekView({ data, language, cursor, setCursor, onDay }: Props) {
   return (
     <>
       <div className="dateflip">
-        <button className="icon-btn" aria-label="Previous week" onClick={() => move(-1)}><ChevronLeft /></button>
-        <div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={() => setPicker(true)}>
-          <div className="today-label">{language === 'es' ? 'Semana' : 'Week'}</div>
-          <h2 className="date-heading" style={{ fontSize: 'calc(19px * var(--fs-mult, 1))' }}>
+        <button className="icon-btn" aria-label={language === 'es' ? 'Semana anterior' : 'Previous week'} onClick={() => move(-1)}><ChevronLeft /></button>
+        <button className="picker-trigger" aria-haspopup="dialog" onClick={() => setPicker(true)}>
+          <span className="today-label">{language === 'es' ? 'Semana' : 'Week'}</span>
+          <span className="date-heading" style={{ fontSize: 'calc(19px * var(--fs-mult, 1))' }}>
             {weekLabel(days[0].date, days[6].date, language)}
-          </h2>
-        </div>
-        <button className="icon-btn" aria-label="Next week" onClick={() => move(1)}><ChevronRight /></button>
+          </span>
+        </button>
+        <button className="icon-btn" aria-label={language === 'es' ? 'Semana siguiente' : 'Next week'} onClick={() => move(1)}><ChevronRight /></button>
       </div>
       <div className="week-list">
         {days.map(({ date, key }, index) => {

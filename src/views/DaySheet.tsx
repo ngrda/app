@@ -42,7 +42,7 @@ export function DaySheet({ data, language, date, onSave, onClose, onEdit, onToas
     return (
       <div key={entry.id} className="week-chip" style={{ background: type.color, color: isLight(type.color) ? '#14161F' : '#FFFFFF' }}>
         <ShiftIcon name={type.icon} /><span>{type.name}</span>
-        <button onClick={() => {
+        <button aria-label={(language === 'es' ? 'Eliminar ' : 'Delete ') + type.name} onClick={() => {
           if (onSave({ shifts: remove(data.shifts, date, entry.id) })) onToast(t.toast_shift_removed);
         }} style={{
           background: 'rgba(0,0,0,.18)', border: 'none', borderRadius: '50%', width: 15, height: 15,
@@ -54,7 +54,7 @@ export function DaySheet({ data, language, date, onSave, onClose, onEdit, onToas
   }).filter(Boolean);
 
   return (
-    <Sheet onClose={onClose} title={title}>
+    <Sheet language={language} onClose={onClose} title={title}>
       <h2>{title}</h2>
       {chips.length ? <div className="week-chip-row" style={{ marginBottom: 14 }}>{chips}</div> :
         <div className="text-muted" style={{ fontSize: 'calc(13px * var(--fs-mult, 1))', marginBottom: 14 }}>{t.no_shifts}</div>}

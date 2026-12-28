@@ -1,4 +1,6 @@
-import { useLayoutEffect, useState } from 'react';
+import { enableNotifications } from '../notifications';
+import { useDialog } from '../components/useDialog';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BellIcon, BlankCalendarIcon } from '../components/icons';
 import type { AppData } from '../data/storage';
@@ -19,16 +21,7 @@ export function Welcome({ settings, language, onSave, onToast }: Props) {
   const open = !dismissed && (calendar || digest);
   const es = language === 'es';
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const app = document.getElementById('app')!;
-    app.inert = true;
-    document.body.classList.add('modal-open');
-    return () => {
-      app.inert = false;
-      document.body.classList.remove('modal-open');
-    };
-  }, [open]);
+  const dialog = useDialog(() => setDismissed(true), open);
 
   if (!open) return null;
 
@@ -38,13 +31,7 @@ export function Welcome({ settings, language, onSave, onToast }: Props) {
 
   async function accept() {
     setBusy(true);
-    let granted: boolean;
-    try {
-      granted = 'Notification' in window && (Notification.permission === 'granted'
-        || await Notification.requestPermission() === 'granted');
-    } catch {
-      granted = false;
-    }
+    const granted = await enableNotifications();
     save({ weeklyDigestAsked: true, weeklyDigestEnabled: granted, ...(granted && { remindersEnabled: true }) });
     if (!granted) onToast(es ? 'No se pudieron activar los avisos. Revisa los permisos del navegador.'
       : 'Notifications unavailable. Check your browser permissions.');
@@ -52,7 +39,7 @@ export function Welcome({ settings, language, onSave, onToast }: Props) {
 
   return createPortal(
     <div className="overlay welcome">
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="welcome-title" key={calendar ? 'style' : 'notifications'}>
+      <div className="sheet" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
         <div className="brand-mark">{calendar ? <BlankCalendarIcon /> : <BellIcon />}</div>
         {calendar ? <>
           <h2 id="welcome-title">{es ? 'Elige tu estilo de calendario' : 'Pick your calendar style'}</h2>
@@ -82,7 +69,7 @@ export function Welcome({ settings, language, onSave, onToast }: Props) {
           <h2 id="welcome-title">{es ? '¿Quieres recibir avisos de tus notas?' : 'Want reminders for your notes?'}</h2>
           <p>{es ? 'Con la app abierta recibirás un resumen cada domingo. También podrás elegir con cuánta antelación recibir un aviso para cada nota.'
             : 'While the app is open, get a summary every Sunday and choose how far in advance to be reminded about individual notes.'}</p>
-          <button autoFocus className="btn btn-primary" disabled={busy} onClick={accept}>{es ? 'Sí, avísame' : 'Yes, notify me'}</button>
+          <button key="notify" autoFocus className="btn btn-primary" disabled={busy} onClick={accept}>{es ? 'Sí, avísame' : 'Yes, notify me'}</button>
           <button className="btn btn-ghost" disabled={busy} onClick={() => save({ weeklyDigestAsked: true, weeklyDigestEnabled: false })}>
             {es ? 'Ahora no' : 'Not now'}
           </button>

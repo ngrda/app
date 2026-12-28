@@ -1,3 +1,4 @@
+import { enableNotifications } from '../notifications';
 import { newId } from '../domain/newId';
 import { useRef, useState } from 'react';
 import { BellIcon, CloseIcon, EditIcon, PlusIcon, TrashIcon } from '../components/icons';
@@ -37,11 +38,7 @@ export function NoteForm({ data, language, date, quick, editing, onEdit, onSave,
   const timeField = <NoteTimeField id={quick ? 'quickNoteTime' : 'addNoteTime'} language={language} value={time} onChange={setTime} />;
 
   async function enableReminders() {
-    if (typeof Notification === 'undefined') return;
-    const permission = Notification.permission === 'default'
-      ? await Notification.requestPermission()
-      : Notification.permission;
-    if (permission !== 'granted') return onToast(t.reminders_denied);
+    if (!await enableNotifications()) return onToast(t.reminders_denied);
     const { settings } = loadData().data;
     if (!settings.remindersEnabled) onSave({ settings: { ...settings, remindersEnabled: true } });
   }
@@ -98,8 +95,8 @@ export function NoteForm({ data, language, date, quick, editing, onEdit, onSave,
             <div className="note-mini" key={note.id}>
               <p>{note.time && <span className="mono" style={{ color: 'var(--text-muted)', fontSize: 'calc(11.5px * var(--fs-mult, 1))', marginRight: 6 }}>{note.time}</span>}{note.text}</p>
               <div className="note-mini-actions">
-                <button aria-label={quick ? 'Edit note' : 'Edit'} onClick={() => onEdit({ kind: 'note', date, id: note.id })}><EditIcon /></button>
-                <button aria-label="Delete" onClick={() => {
+                <button aria-label={language === 'es' ? 'Editar nota' : 'Edit note'} onClick={() => onEdit({ kind: 'note', date, id: note.id })}><EditIcon /></button>
+                <button aria-label={language === 'es' ? 'Eliminar nota' : 'Delete note'} onClick={() => {
                   if (onSave({ notes: remove(data.notes, date, note.id) })) onToast(t.toast_note_removed);
                 }}><TrashIcon /></button>
               </div>

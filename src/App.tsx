@@ -79,8 +79,9 @@ export default function App({ storageReady }: { storageReady: boolean }) {
   const [paint, setPaint] = useState<string[] | null>(null);
 
   useLayoutEffect(() => {
+    document.documentElement.lang = language;
     document.title = text.title;
-  }, [text.title]);
+  }, [language, text.title]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -177,10 +178,10 @@ export default function App({ storageReady }: { storageReady: boolean }) {
           <h1 id="appNameHeading">{text.title}</h1>
         </div>
         <div className="header-actions">
-          <button className={activeTab === 'metrics' ? 'icon-btn accent' : 'icon-btn'} id="metricsHdrBtn" aria-label="Metrics" onClick={() => selectTab('metrics')}><MetricsIcon /></button>
-          <button className="icon-btn" aria-label="Manage shift types" onClick={() => setTypesOpen(true)}><TypesIcon /></button>
+          <button className={activeTab === 'metrics' ? 'icon-btn accent' : 'icon-btn'} id="metricsHdrBtn" aria-label={language === 'es' ? 'Estadísticas' : 'Metrics'} onClick={() => selectTab('metrics')}><MetricsIcon /></button>
+          <button className="icon-btn" aria-label={language === 'es' ? 'Gestionar tipos de turno' : 'Manage shift types'} onClick={() => setTypesOpen(true)}><TypesIcon /></button>
           <button className="icon-btn" aria-label={language === 'es' ? 'Ajustes' : 'Settings'} onClick={() => setPanel('settings')}><SettingsIcon /></button>
-          <button className="icon-btn" id="themeBtn" aria-label="Toggle theme" onClick={() => update({ settings: { ...data.settings, theme: isDark ? 'light' : 'dark' } })}>
+          <button className="icon-btn" id="themeBtn" aria-label={language === 'es' ? 'Cambiar tema' : 'Toggle theme'} onClick={() => update({ settings: { ...data.settings, theme: isDark ? 'light' : 'dark' } })}>
             {isDark ? <SunThemeIcon /> : <MoonThemeIcon />}
           </button>
         </div>

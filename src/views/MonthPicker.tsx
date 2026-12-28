@@ -3,21 +3,22 @@ import { Sheet } from '../components/Sheet';
 import { ChevronLeft, ChevronRight } from '../components/icons';
 
 interface Props {
+  language: 'en' | 'es';
   cursor: Date;
   months: string[];
   onPick: (date: Date) => void;
   onClose: () => void;
 }
 
-export function MonthPicker({ cursor, months, onPick, onClose }: Props) {
+export function MonthPicker({ language, cursor, months, onPick, onClose }: Props) {
   const [year, setYear] = useState(cursor.getFullYear());
   const today = new Date();
   return (
-    <Sheet key={year} onClose={onClose}>
+    <Sheet language={language} title={language === 'es' ? 'Seleccionar mes' : 'Choose month'} onClose={onClose}>
       <div className="dateflip" style={{ marginBottom: 14 }}>
-        <button className="icon-btn" onClick={() => setYear(year - 1)}><ChevronLeft /></button>
+        <button aria-label={language === 'es' ? 'Año anterior' : 'Previous year'} className="icon-btn" onClick={() => setYear(year - 1)}><ChevronLeft /></button>
         <h2 className="date-heading">{year}</h2>
-        <button className="icon-btn" onClick={() => setYear(year + 1)}><ChevronRight /></button>
+        <button aria-label={language === 'es' ? 'Año siguiente' : 'Next year'} className="icon-btn" onClick={() => setYear(year + 1)}><ChevronRight /></button>
       </div>
       <div className="month-pick-grid">
         {months.map((name, month) => {

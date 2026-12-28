@@ -66,13 +66,13 @@ export function AddView({ data, language, date, mode, editing, typeId, onDate, o
   return (
     <div className="addview">
       <div className="composer-datebar">
-        <button className="icon-btn" onClick={() => move(-1)}><ChevronLeft /></button>
+        <button aria-label={language === 'es' ? 'Día anterior' : 'Previous day'} className="icon-btn" onClick={() => move(-1)}><ChevronLeft /></button>
         <div className="dn-mid">
           <div className="dn-dow">{today ? t.today : weekday.charAt(0).toUpperCase() + weekday.slice(1)}</div>
           <div className="dn-date">{date.toLocaleDateString(language, { dateStyle: 'long' })}</div>
           {!today && <button className="today-jump" onClick={() => onDate(new Date())}>{t.jump_today}</button>}
         </div>
-        <button className="icon-btn" onClick={() => move(1)}><ChevronRight /></button>
+        <button aria-label={language === 'es' ? 'Día siguiente' : 'Next day'} className="icon-btn" onClick={() => move(1)}><ChevronRight /></button>
       </div>
       <div className="modeToggle">
         <button className={mode === 'shift' ? 'active' : ''} onClick={() => switchMode('shift')}><BlankCalendarIcon /> {t.mode_shift}</button>

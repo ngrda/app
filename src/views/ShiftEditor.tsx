@@ -21,7 +21,7 @@ export function ShiftEditor({ entry, date, language, types, onSave, onRemove, on
   const t = DAY[language];
   const label = new Intl.DateTimeFormat(language, { weekday: 'long', month: 'long', day: 'numeric' }).format(date);
   return (
-    <Sheet key={selected} title={t.edit_shift} onClose={onClose}>
+    <Sheet language={language} key={selected} title={t.edit_shift} onClose={onClose}>
       <h2>{t.edit_shift}</h2>
       <div className="field">
         <label>{t.date_label}</label>

@@ -39,8 +39,8 @@ export function AgendaList({ data, language, day, entries, notes, onEditShift, o
               </> : <div className="agenda-name">{t.unknown_type}</div>}
             </div>
             <div className="agenda-actions">
-              {type && <button aria-label="Edit" onClick={() => onEditShift(entry)}><EditIcon /></button>}
-              <button aria-label="Delete" onClick={() => onDeleteShift(entry.id)}><TrashIcon /></button>
+              {type && <button aria-label={language === 'es' ? 'Editar' : 'Edit'} onClick={() => onEditShift(entry)}><EditIcon /></button>}
+              <button aria-label={language === 'es' ? 'Eliminar' : 'Delete'} onClick={() => onDeleteShift(entry.id)}><TrashIcon /></button>
             </div>
           </div>
         );
@@ -59,8 +59,8 @@ export function AgendaList({ data, language, day, entries, notes, onEditShift, o
             <div className="agenda-notes">{note.text}</div>
           </div>
           <div className="agenda-actions">
-            <button aria-label="Edit note" onClick={() => onEditNote(note.id)}><EditIcon /></button>
-            <button aria-label="Delete note" onClick={() => {
+            <button aria-label={language === 'es' ? 'Editar nota' : 'Edit note'} onClick={() => onEditNote(note.id)}><EditIcon /></button>
+            <button aria-label={language === 'es' ? 'Eliminar nota' : 'Delete note'} onClick={() => {
               if (onSave({ notes: remove(data.notes, day, note.id) })) onToast(t.toast_note_removed);
             }}><TrashIcon /></button>
           </div>

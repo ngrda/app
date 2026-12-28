@@ -105,6 +105,7 @@ export function MetricsView({ data, language, period, onPeriod, onSave }: Props)
       </div>
       {prompt && (
         <WagePrompt key={prompt} language={language} extra={prompt === 'extraHourlyWage'} value={data.settings[prompt]}
+          onDismiss={() => setPrompt(null)}
           onAnswer={(value) => {
             if (saveRate(prompt, value)) {
               setPrompt(prompt === 'hourlyWage' && !data.settings.extraWageAsked ? 'extraHourlyWage' : null);

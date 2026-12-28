@@ -38,7 +38,7 @@ export function ShiftTypeEditor({ language, existing, onClose, onCancel, onSave,
   }
 
   return (
-    <Sheet key={`${isWork}-${color}-${icon}`} title={title} onClose={onClose}>
+    <Sheet language={language} key={`${isWork}-${color}-${icon}`} title={title} onClose={onClose}>
       <div className="type-editor-content">
         <h2>{title}</h2>
         <div className="field">

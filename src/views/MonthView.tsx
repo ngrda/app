@@ -142,12 +142,12 @@ export function MonthView({ data, language, cursor, setCursor, paint, setPaint, 
   return (
     <>
       <div className="dateflip">
-        <button className="icon-btn" aria-label="Previous month" onClick={() => move(-1)}><ChevronLeft /></button>
+        <button className="icon-btn" aria-label={language === 'es' ? 'Mes anterior' : 'Previous month'} onClick={() => move(-1)}><ChevronLeft /></button>
         <div style={{ textAlign: 'center' }}>
-          <h2 className="date-heading" style={{ fontSize: 'calc(13px * var(--fs-mult, 1))', cursor: 'pointer' }}
-            onClick={() => setPicker(true)}>{months[month]} {year}</h2>
+          <button aria-haspopup="dialog" className="date-heading picker-trigger" style={{ fontSize: 'calc(13px * var(--fs-mult, 1))', cursor: 'pointer' }}
+            onClick={() => setPicker(true)}>{months[month]} {year}</button>
         </div>
-        <button className="icon-btn" aria-label="Next month" onClick={() => move(1)}><ChevronRight /></button>
+        <button className="icon-btn" aria-label={language === 'es' ? 'Mes siguiente' : 'Next month'} onClick={() => move(1)}><ChevronRight /></button>
       </div>
       <div className="month-swipe-area" id="monthSwipeArea" ref={area}
         style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}
@@ -186,7 +186,7 @@ export function MonthView({ data, language, cursor, setCursor, paint, setPaint, 
         </div>
       </div>
       <PaintBar types={data.shiftTypes} language={language} paint={paint} setPaint={setPaint} />
-      {picker && <MonthPicker cursor={cursor} months={months} onPick={setCursor} onClose={() => setPicker(false)} />}
+      {picker && <MonthPicker language={language} cursor={cursor} months={months} onPick={setCursor} onClose={() => setPicker(false)} />}
       {openDate && <DaySheet
         key={`${openDate}-${data.notes[openDate]?.length ?? 0}-${data.shifts[openDate]?.length ?? 0}`}
         data={data} language={language} date={openDate} onSave={onSave} onClose={() => setOpenDate('')} {...actions} />}

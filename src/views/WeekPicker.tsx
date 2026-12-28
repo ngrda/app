@@ -27,13 +27,13 @@ export function WeekPicker({ cursor, language, onPick, onClose }: Props) {
   }
 
   return (
-    <Sheet key={`${year}-${month}`} onClose={onClose}>
+    <Sheet language={language} title={language === 'es' ? 'Seleccionar semana' : 'Choose week'} onClose={onClose}>
       <div className="dateflip" style={{ marginBottom: 10 }}>
-        <button className="icon-btn" onClick={() => move(-1)}><ChevronLeft /></button>
+        <button aria-label={language === 'es' ? 'Mes anterior' : 'Previous month'} className="icon-btn" onClick={() => move(-1)}><ChevronLeft /></button>
         <h2 className="date-heading" style={{ fontSize: 'calc(17px * var(--fs-mult, 1))' }}>
           {NAMES[language].months.split(',')[month]} {year}
         </h2>
-        <button className="icon-btn" onClick={() => move(1)}><ChevronRight /></button>
+        <button aria-label={language === 'es' ? 'Mes siguiente' : 'Next month'} className="icon-btn" onClick={() => move(1)}><ChevronRight /></button>
       </div>
       <div className="month-grid-head">
         {NAMES[language].days.split(',').map((day) => <div key={day}>{day}</div>)}

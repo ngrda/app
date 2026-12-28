@@ -37,7 +37,7 @@ export function RangeForm({ shifts, language, type, onSave, onCancel, onClose, o
   }
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet language={language} title={title} onClose={onClose}>
       <h2>{title}</h2>
       <div className="field two-col">
         <div><label>{t.from_label}</label><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
