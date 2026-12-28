@@ -12,6 +12,7 @@ import { Welcome } from './views/Welcome';
 import { SettingsView } from './views/SettingsView';
 import { useReminders } from './useReminders';
 import { useAppData } from './useAppData';
+import { useAnalytics } from './useAnalytics';
 import { useTheme } from './useTheme';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
@@ -26,6 +27,7 @@ export default function App({ storageReady }: { storageReady: boolean }) {
   const isDark = useTheme(data.settings);
   const text = TEXT[language];
   useReminders(data, language);
+  const trackView = useAnalytics();
 
   const [panel, setPanel] = useState<'settings' | null>(null);
   const [metricsPeriod, setMetricsPeriod] = useState<'week' | 'month'>('week');
@@ -73,11 +75,21 @@ export default function App({ storageReady }: { storageReady: boolean }) {
     showToast(language === 'es' ? 'Copia restaurada' : 'Backup restored');
   }
 
+  function navigate(tab: Tab | 'metrics') {
+    setActiveTab(tab);
+    trackView(tab);
+  }
+
+  function openSettings() {
+    setPanel('settings');
+    trackView('settings');
+  }
+
   function openDay(date: string) {
     setEditing(null);
     setDayOrigin(activeTab);
     setDay(date);
-    setActiveTab('day');
+    navigate('day');
   }
 
   function changeMode(mode: Editing['kind']) {
@@ -90,7 +102,7 @@ export default function App({ storageReady }: { storageReady: boolean }) {
     setDayOrigin(null);
     if (tab === 'add' && activeTab !== 'add') setReturnTab(activeTab);
     if (tab === 'day') setDayCursor(new Date());
-    setActiveTab(tab);
+    navigate(tab);
   }
 
   function addFromDay(mode: Editing['kind'], noteId?: string) {
@@ -108,7 +120,7 @@ export default function App({ storageReady }: { storageReady: boolean }) {
 
   function finishAdd() {
     setEditing(null);
-    setActiveTab(returnTab);
+    navigate(returnTab);
   }
 
   return (
@@ -124,7 +136,7 @@ export default function App({ storageReady }: { storageReady: boolean }) {
         <div className="header-actions">
           <button className={activeTab === 'metrics' ? 'icon-btn accent' : 'icon-btn'} id="metricsHdrBtn" aria-label={language === 'es' ? 'Estadísticas' : 'Metrics'} onClick={() => selectTab('metrics')}><MetricsIcon /></button>
           <button className="icon-btn" aria-label={language === 'es' ? 'Gestionar tipos de turno' : 'Manage shift types'} onClick={() => setTypesOpen(true)}><TypesIcon /></button>
-          <button className="icon-btn" aria-label={language === 'es' ? 'Ajustes' : 'Settings'} onClick={() => setPanel('settings')}><SettingsIcon /></button>
+          <button className="icon-btn" aria-label={language === 'es' ? 'Ajustes' : 'Settings'} onClick={openSettings}><SettingsIcon /></button>
           <button className="icon-btn" id="themeBtn" aria-label={language === 'es' ? 'Cambiar tema' : 'Toggle theme'} onClick={() => update({ settings: { ...data.settings, theme: isDark ? 'light' : 'dark' } })}>
             {isDark ? <SunThemeIcon /> : <MoonThemeIcon />}
           </button>
