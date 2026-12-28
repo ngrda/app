@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { AppData } from './data/storage';
-import { dueReminders } from './domain/reminders';
+import { dueReminders, weeklyDigest } from './domain/reminders';
 
 const KEY = 'rota:remindersFired';
 
@@ -8,7 +8,21 @@ const KEY = 'rota:remindersFired';
 export function useReminders(data: AppData, language: 'en' | 'es') {
   useEffect(() => {
     function check() {
-      if (!data.settings.remindersEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      if (data.settings.weeklyDigestEnabled) {
+        try {
+          const key = 'rota:weeklyDigestFired';
+          const fired = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, number>;
+          const digest = weeklyDigest(data.notes, new Date(), fired, language);
+          if (digest) {
+            new Notification(digest.title, { body: digest.body });
+            localStorage.setItem(key, JSON.stringify({ [digest.key]: Date.now() }));
+          }
+        } catch (error) {
+          console.error('Weekly summary failed', error);
+        }
+      }
+      if (!data.settings.remindersEnabled) return;
       try {
         const fired = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, number>;
         for (const reminder of dueReminders(data.notes, new Date(), fired)) {

@@ -1,5 +1,8 @@
+import { newId } from '../domain/newId';
+import { abbreviation } from '../domain/shiftMath';
 import { useEffect, useRef, useState } from 'react';
 import type { AppData } from '../data/storage';
+import { isLight } from '../domain/shiftColor';
 import { paintDay } from '../domain/bulk';
 import { swipeStep } from '../domain/swipe';
 import { monthCells, toDateKey } from '../domain/calendar';
@@ -7,18 +10,6 @@ import { DaySheet, type DayActions } from './DaySheet';
 import { NAMES } from '../i18n/dates';
 import { ChevronLeft, ChevronRight, EditIcon, ShiftIcon } from '../components/icons';
 import { MonthPicker } from './MonthPicker';
-
-function abbreviation(name: string) {
-  const parts = name.trim().split(/\s*(?:&|\by\b|\band\b)\s*/i).filter(Boolean);
-  if (parts.length >= 2) return parts.map((part) => part[0]).join('/').toUpperCase();
-  const [first = '', second] = name.trim().split(/\s+/);
-  return (second ? `${first.charAt(0)}${second.charAt(0)}` : first.slice(0, 2)).toUpperCase();
-}
-
-const isLight = (hex: string) => {
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return (r * 299 + g * 587 + b * 114) / 1000 >= 128;
-};
 
 function background(colors: string[]) {
   if (colors.length < 2) return colors[0];
@@ -102,7 +93,7 @@ interface Props extends DayActions, PaintProps {
   data: AppData;
   cursor: Date;
   setCursor: (date: Date) => void;
-  onSave: (changes: Partial<AppData>) => void;
+  onSave: (changes: Partial<AppData>) => boolean;
 }
 
 export function MonthView({ data, language, cursor, setCursor, paint, setPaint, onSave, ...actions }: Props) {
@@ -145,7 +136,7 @@ export function MonthView({ data, language, cursor, setCursor, paint, setPaint, 
   function selectDay(key: string) {
     const ids = paint?.filter((id) => byId.has(id));
     if (!ids?.length) return setOpenDate(key);
-    onSave({ shifts: paintDay(data.shifts, key, ids, () => crypto.randomUUID()) });
+    onSave({ shifts: paintDay(data.shifts, key, ids, newId) });
   }
 
   return (
@@ -196,7 +187,9 @@ export function MonthView({ data, language, cursor, setCursor, paint, setPaint, 
       </div>
       <PaintBar types={data.shiftTypes} language={language} paint={paint} setPaint={setPaint} />
       {picker && <MonthPicker cursor={cursor} months={months} onPick={setCursor} onClose={() => setPicker(false)} />}
-      {openDate && <DaySheet data={data} language={language} date={openDate} onSave={onSave} onClose={() => setOpenDate('')} {...actions} />}
+      {openDate && <DaySheet
+        key={`${openDate}-${data.notes[openDate]?.length ?? 0}-${data.shifts[openDate]?.length ?? 0}`}
+        data={data} language={language} date={openDate} onSave={onSave} onClose={() => setOpenDate('')} {...actions} />}
     </>
   );
 }

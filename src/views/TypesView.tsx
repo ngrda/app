@@ -1,85 +1,90 @@
 import { useState } from 'react';
+import { CloseIcon, EditIcon, LayersIcon, PlusIcon, RangeIcon, ShiftIcon, TrashIcon } from '../components/icons';
+import { Sheet } from '../components/Sheet';
 import type { AppData } from '../data/storage';
-import { RangeForm } from './RangeForm';
+import { textColor } from '../domain/colors';
 import { deleteType } from '../domain/types';
+import { SHIFT_TYPES } from '../i18n/shiftTypes';
+import { RangeForm } from './RangeForm';
+import { ShiftTypeEditor } from './ShiftTypeEditor';
 
 type Type = AppData['shiftTypes'][number];
-
-const COLORS = ['#6C5CE7', '#FFA94D', '#FF6B4A', '#2DD4BF', '#52B788', '#FF5C8A', '#4D96FF', '#FFD93D', '#E5484D', '#8890A6', '#5B5FEF', '#22D3EE'];
+type Action = { kind: 'edit'; type?: Type } | { kind: 'range'; type: Type };
 
 interface Props {
   data: AppData;
   language: 'en' | 'es';
-  onSave: (changes: Partial<AppData>) => void;
+  onSave: (changes: Partial<AppData>) => boolean;
+  onClose: () => void;
+  onDeleted: (id: string) => void;
+  onToast: (message: string) => void;
 }
 
-export function TypesView({ data, language, onSave }: Props) {
-  const [draft, setDraft] = useState<Type | null>(null);
-  const es = language === 'es';
-  const [rangeId, setRangeId] = useState('');
-  const change = (changes: Partial<Type>) => setDraft((current) => current && { ...current, ...changes });
+export function TypesView({ data, language, onSave, onClose, onDeleted, onToast }: Props) {
+  const [action, setAction] = useState<Action | null>(null);
+  const t = SHIFT_TYPES[language];
+  const showManager = () => setAction(null);
 
   function save(type: Type) {
-    const exists = data.shiftTypes.some((other) => other.id === type.id);
-    const shiftTypes = exists
-      ? data.shiftTypes.map((other) => (other.id === type.id ? type : other))
+    const editing = action?.kind === 'edit' && action.type;
+    const shiftTypes = editing
+      ? data.shiftTypes.map((item) => item.id === type.id ? type : item)
       : [...data.shiftTypes, type];
-    onSave({ shiftTypes });
-    setDraft(null);
+    if (!onSave({ shiftTypes })) return;
+    showManager();
+    onToast(editing ? t.toast_type_updated : t.toast_type_created);
   }
 
   function destroy(type: Type) {
-    const question = es ? `¿Eliminar "${type.name}" y todos sus turnos?` : `Delete "${type.name}" and all its shifts?`;
-    if (window.confirm(question)) onSave(deleteType(data, type.id));
+    const count = Object.values(data.shifts).reduce((sum, entries) =>
+      sum + entries.filter((entry) => entry.typeId === type.id).length, 0);
+    const question = t.confirm_delete_type.replace('{n}', String(count)).replace('{name}', () => type.name);
+    if (!window.confirm(question) || !onSave(deleteType(data, type.id))) return;
+    onDeleted(type.id);
+    onToast(t.toast_type_deleted);
   }
 
-  if (rangeId) {
-    return <RangeForm data={data} language={language} typeId={rangeId} onSave={onSave} onClose={() => setRangeId('')} />;
+  if (action?.kind === 'range') {
+    return <RangeForm shifts={data.shifts} type={action.type} language={language} onSave={onSave}
+      onCancel={showManager} onClose={onClose} onToast={onToast} />;
   }
 
-  if (draft) {
-    return (
-      <div style={{ display: 'grid', gap: 10 }}>
-        <label>{es ? 'Nombre' : 'Name'}<input type="text" value={draft.name} onChange={(e) => change({ name: e.target.value })} /></label>
-        <label><input type="checkbox" checked={draft.isWork} onChange={(e) => change({ isWork: e.target.checked })} /> {es ? 'Es trabajo' : 'Is work'}</label>
-        {draft.isWork && (
-          <>
-            <label>{es ? 'Inicio' : 'Start'}<input type="time" value={draft.start} onChange={(e) => change({ start: e.target.value })} /></label>
-            <label>{es ? 'Fin' : 'End'}<input type="time" value={draft.end} onChange={(e) => change({ end: e.target.value })} /></label>
-            <label>{es ? 'Descanso (minutos)' : 'Break (minutes)'}
-              <input type="number" min="0" value={draft.breakMins} onChange={(e) => change({ breakMins: Number(e.target.value) })} />
-            </label>
-          </>
-        )}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {COLORS.map((color) => (
-            <button key={color} aria-label={color} onClick={() => change({ color })}
-              style={{ width: 32, height: 32, borderRadius: '50%', background: color, border: draft.color === color ? '3px solid var(--text)' : 'none' }} />
-          ))}
-        </div>
-        <button className="btn btn-primary" disabled={!draft.name.trim()} onClick={() => save({ ...draft, name: draft.name.trim() })}>
-          {es ? 'Guardar' : 'Save'}
-        </button>
-        <button className="btn" onClick={() => setDraft(null)}>{es ? 'Cancelar' : 'Cancel'}</button>
-      </div>
-    );
+  if (action?.kind === 'edit') {
+    return <ShiftTypeEditor existing={action.type} language={language} onSave={save}
+      onCancel={showManager} onClose={onClose} onToast={onToast} />;
   }
 
   return (
-    <div className="agenda-list">
+    <Sheet key={data.shiftTypes.length} title={t.shift_types_title} onClose={onClose}>
+      <h2>{t.shift_types_title}<button className="icon-btn" onClick={onClose}><CloseIcon /></button></h2>
       {data.shiftTypes.map((type) => (
-        <div key={type.id} className="agenda-item">
-          <span style={{ width: 16, height: 16, borderRadius: '50%', background: type.color }} />
-          <div className="agenda-body"><div className="agenda-name">{type.name}</div></div>
-          <button className="icon-btn" aria-label={es ? 'Asignar por rango' : 'Assign range'} onClick={() => setRangeId(type.id)}>⇥</button>
-          <button className="icon-btn" aria-label={es ? 'Editar' : 'Edit'} onClick={() => setDraft(type)}>✎</button>
-          <button className="icon-btn" aria-label={es ? 'Borrar' : 'Delete'} onClick={() => destroy(type)}>✕</button>
+        <div key={type.id} className="shifttype-row">
+          <div className="shifttype-swatch" style={{ background: type.color, color: textColor(type.color) }}>
+            <ShiftIcon name={type.icon} />
+          </div>
+          <div className="shifttype-info">
+            <div className="shifttype-name">{type.name}</div>
+            <div className="shifttype-meta">{type.isWork
+              ? `${type.start}–${type.end}${type.breakMins ? ` · ${type.breakMins}m ${t.brk_abbrev}` : ''}`
+              : t.not_counted_work}</div>
+          </div>
+          <div className="shifttype-actions">
+            <button aria-label="Assign to range" onClick={() => setAction({ kind: 'range', type })}><RangeIcon /></button>
+            <button aria-label="Edit" onClick={() => setAction({ kind: 'edit', type })}><EditIcon /></button>
+            <button aria-label="Delete" onClick={() => destroy(type)}><TrashIcon /></button>
+          </div>
         </div>
       ))}
-      <button className="btn btn-primary" onClick={() =>
-        setDraft({ id: crypto.randomUUID(), name: '', start: '09:00', end: '17:00', breakMins: 0, isWork: true, color: '#6C5CE7' })}>
-        {es ? 'Nuevo tipo' : 'New type'}
+      {!data.shiftTypes.length && (
+        <div className="empty-state" style={{ padding: '24px 8px' }}>
+          <LayersIcon />
+          <div className="title">{t.no_shift_types_yet}</div>
+          <div>{t.create_first_below}</div>
+        </div>
+      )}
+      <button className="btn btn-primary" style={{ marginTop: 6 }} onClick={() => setAction({ kind: 'edit' })}>
+        <PlusIcon />{t.new_shift_type}
       </button>
-    </div>
+    </Sheet>
   );
 }

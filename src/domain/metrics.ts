@@ -1,21 +1,38 @@
 import { isExtraShift, isVacation, shiftDurationHours, type ShiftEntry, type ShiftType } from './shiftMath';
 
 export function calculateMetrics(dates: string[], shifts: Record<string, ShiftEntry[]>, types: ShiftType[]) {
-  const totals = { regularHours: 0, extraHours: 0, daysWorked: 0, offDays: 0, vacationDays: 0 };
+  const typesById = new Map(types.map((type) => [type.id, type]));
+  const hoursByType = new Map(types.map((type) => [type.id, 0]));
+  const totals = { totalHours: 0, regularHours: 0, extraHours: 0, daysWorked: 0, offDays: 0, vacationDays: 0, hoursByType };
 
   for (const date of dates) {
-    const dayTypes = (shifts[date] ?? []).flatMap((entry) => types.filter((type) => type.id === entry.typeId));
-    const work = dayTypes.filter((type) => type.isWork);
-    const rest = dayTypes.filter((type) => !type.isWork);
-
-    for (const type of work) {
-      totals[isExtraShift(type) ? 'extraHours' : 'regularHours'] += shiftDurationHours(type);
+    let worked = false;
+    let off = false;
+    let vacation = false;
+    for (const entry of shifts[date] ?? []) {
+      const type = typesById.get(entry.typeId);
+      if (!type) continue;
+      if (!type.isWork) {
+        off = true;
+        if (isVacation(type)) vacation = true;
+        continue;
+      }
+      worked = true;
+      const hours = shiftDurationHours(type);
+      totals.totalHours += hours;
+      totals[isExtraShift(type) ? 'extraHours' : 'regularHours'] += hours;
+      hoursByType.set(type.id, (hoursByType.get(type.id) ?? 0) + hours);
     }
-    if (work.length > 0) totals.daysWorked++;
-    else if (rest.length > 0) totals.offDays++;
-    if (rest.some(isVacation)) totals.vacationDays++;
+    if (worked) totals.daysWorked++;
+    else if (off) totals.offDays++;
+    if (vacation) totals.vacationDays++;
   }
   return totals;
+}
+
+export function parseWage(value: string) {
+  const wage = Number.parseFloat(value);
+  return Number.isFinite(wage) && wage > 0 ? wage : null;
 }
 
 // Without a separate extra wage, extra hours are paid at the regular rate.

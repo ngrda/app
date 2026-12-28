@@ -1,18 +1,21 @@
-interface Source {
-  shifts: Record<string, { typeId: string }[]>;
-  notes: Record<string, { text: string }[]>;
-  shiftTypes: { id: string; name: string }[];
-}
+import type { AppData } from '../data/storage';
 
-// Dates with content, oldest first, filtered by shift name or note text.
-export function listDates({ shifts, notes, shiftTypes }: Source, query: string) {
+export function listGroups(data: Pick<AppData, 'shifts' | 'notes' | 'shiftTypes'>, query: string) {
+  const { shifts, notes, shiftTypes } = data;
   const wanted = query.trim().toLowerCase();
+  const names = new Map(shiftTypes.map((type) => [type.id, type.name]));
+  const matches = (text?: string) => text?.toLowerCase().includes(wanted);
   const dates = [...new Set([...Object.keys(shifts), ...Object.keys(notes)])].sort();
-  return dates.filter((date) => {
-    const words = [
-      ...(shifts[date] ?? []).map((entry) => shiftTypes.find((type) => type.id === entry.typeId)?.name ?? ''),
-      ...(notes[date] ?? []).map((note) => note.text),
-    ];
-    return words.length > 0 && words.some((word) => word.toLowerCase().includes(wanted));
-  });
+  const groups = dates.map((date) => ({
+    date,
+    entries: shifts[date] ?? [],
+    notes: notes[date] ?? [],
+  })).filter((group) => group.entries.length || group.notes.length);
+
+  const results = !wanted ? groups : groups.map(({ date, entries, notes }) => ({
+    date,
+    entries: entries.filter((entry) => matches(entry.notes) || matches(names.get(entry.typeId))),
+    notes: notes.filter((note) => matches(note.text)),
+  })).filter((group) => group.entries.length || group.notes.length);
+  return { hasContent: groups.length > 0, results };
 }

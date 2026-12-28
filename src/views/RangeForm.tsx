@@ -1,40 +1,57 @@
+import { newId } from '../domain/newId';
 import { useState } from 'react';
+import { Sheet } from '../components/Sheet';
 import type { AppData } from '../data/storage';
-import { assignRange, datesBetween } from '../domain/bulk';
+import { assignRange, datesBetween, rangeError } from '../domain/bulk';
 import { toDateKey } from '../domain/calendar';
+import { SHIFT_TYPES } from '../i18n/shiftTypes';
 
 interface Props {
-  data: AppData;
+  shifts: AppData['shifts'];
   language: 'en' | 'es';
-  typeId: string;
-  onSave: (changes: Partial<AppData>) => void;
+  type: AppData['shiftTypes'][number];
+  onSave: (changes: Partial<AppData>) => boolean;
+  onCancel: () => void;
   onClose: () => void;
+  onToast: (message: string) => void;
 }
 
-export function RangeForm({ data, language, typeId, onSave, onClose }: Props) {
-  const es = language === 'es';
+export function RangeForm({ shifts, language, type, onSave, onCancel, onClose, onToast }: Props) {
+  const t = SHIFT_TYPES[language];
   const [from, setFrom] = useState(() => toDateKey(new Date()));
   const [to, setTo] = useState(from);
   const [replace, setReplace] = useState(true);
-  const dates = from && to ? datesBetween(from, to) : [];
-  const tooLong = dates.length > 366;
+  const title = `${t.assign_prefix} "${type.name}"`;
 
   function apply() {
-    const taken = dates.filter((date) => data.shifts[date]?.length).length;
-    const question = es ? `${taken} días ya tienen turnos. ¿Reemplazarlos?` : `${taken} days already have shifts. Replace them?`;
-    if (replace && taken && !window.confirm(question)) return;
-    onSave({ shifts: assignRange(data.shifts, dates, typeId, replace, () => crypto.randomUUID()) });
+    const error = rangeError(from, to);
+    if (error) return onToast(t[error]);
+    const dates = datesBetween(from, to);
+    const taken = dates.filter((date) => shifts[date]?.length).length;
+    if (replace && taken && !window.confirm(t.confirm_range_replace.replace('{n}', String(taken)))) return;
+    if (!onSave({ shifts: assignRange(shifts, dates, type.id, replace, newId) })) return;
     onClose();
+    onToast(type.isWork && (!type.start || !type.end)
+      ? t.toast_no_times.replace('{name}', () => type.name)
+      : t.toast_applied_days.replace('{n}', String(dates.length)).replace('{s}', dates.length === 1 ? '' : 's'));
   }
 
   return (
-    <div style={{ display: 'grid', gap: 10 }}>
-      <label>{es ? 'Desde' : 'From'}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-      <label>{es ? 'Hasta' : 'To'}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-      <label><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> {es ? 'Reemplazar turnos existentes' : 'Replace existing shifts'}</label>
-      {tooLong && <p role="alert">{es ? 'Máximo un año' : 'One year at most'}</p>}
-      <button className="btn btn-primary" disabled={dates.length === 0 || tooLong} onClick={apply}>{es ? 'Aplicar' : 'Apply'}</button>
-      <button className="btn" onClick={onClose}>{es ? 'Cancelar' : 'Cancel'}</button>
-    </div>
+    <Sheet title={title} onClose={onClose}>
+      <h2>{title}</h2>
+      <div className="field two-col">
+        <div><label>{t.from_label}</label><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div><label>{t.to_label}</label><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+      </div>
+      <div className="field">
+        <div className="checkbox-row">
+          <input type="checkbox" id="rangeReplace" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+          <label htmlFor="rangeReplace">{t.replace_existing}</label>
+        </div>
+        <div className="field-hint">{t.applies_hint.replace('{n}', () => type.name)}</div>
+      </div>
+      <button className="btn btn-primary" onClick={apply}>{t.apply_to_range}</button>
+      <button className="btn btn-ghost" style={{ marginTop: 10 }} onClick={onCancel}>{t.cancel}</button>
+    </Sheet>
   );
 }

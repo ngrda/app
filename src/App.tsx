@@ -1,4 +1,6 @@
-import { useLayoutEffect, useState, type ChangeEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { useLayoutEffect, useEffect, useState, type ChangeEvent } from 'react';
+import { toDateKey } from './domain/calendar';
 import { MonthView } from './views/MonthView';
 import { WeekView } from './views/WeekView';
 import { DayView } from './views/DayView';
@@ -6,9 +8,10 @@ import { ListView } from './views/ListView';
 import { MetricsView } from './views/MetricsView';
 import { AddView, type Editing } from './views/AddView';
 import { TypesView } from './views/TypesView';
+import { Welcome } from './views/Welcome';
 import { SettingsView } from './views/SettingsView';
 import { useReminders } from './useReminders';
-import { deviceLanguage, loadData, parseBackup, saveData, saveKey, type AppData } from './data/storage';
+import { deviceLanguage, loadData, parseBackup, saveData, type AppData } from './data/storage';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { MetricsIcon, MoonThemeIcon, SettingsIcon, SunThemeIcon, TypesIcon } from './components/icons';
 
@@ -26,7 +29,7 @@ const TEXT = {
   es: { list: 'Lista', day: 'Día', week: 'Semana', month: 'Mes', add: 'Añadir', title: 'Turno Plan', restore: 'Restaurar copia', types: 'tipos de turno', days: 'días con turnos', notes: 'días con notas', damaged: 'Algunos datos guardados no se pudieron leer', invalid: 'No se pudo leer esa copia', confirm: '¿Reemplazar tus datos actuales?' },
 };
 
-export default function App() {
+export default function App({ storageReady }: { storageReady: boolean }) {
   const [{ data, damaged }, setStore] = useState(loadData);
   const language = data.settings.language ?? deviceLanguage();
   const text = TEXT[language];
@@ -36,7 +39,9 @@ export default function App() {
     const zoom = { sm: 0.92, md: 1, lg: 1.12, xl: 1.24 }[data.settings.fontSize ?? 'md'];
     document.documentElement.style.setProperty('--fs-mult', String(zoom));
   }, [data.settings.fontSize]);
-  const [panel, setPanel] = useState<'metrics' | 'settings' | 'types' | null>(null);
+  const [panel, setPanel] = useState<'settings' | null>(null);
+  const [metricsPeriod, setMetricsPeriod] = useState<'week' | 'month'>('week');
+  const [typesOpen, setTypesOpen] = useState(false);
 
   async function restore(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -45,17 +50,31 @@ export default function App() {
     try {
       const restored = parseBackup(await file.text());
       if (!window.confirm(text.confirm)) return;
-      saveData(restored);
+      try {
+        saveData(restored);
+      } catch {
+        window.alert(language === 'es' ? 'No se pudo guardar la copia. Comprueba el espacio disponible.' : 'Could not save the backup. Check available storage.');
+        return;
+      }
+      setPanel(null);
+      setEditing(null);
+      setPaint(null);
+      setSelectedTypeId('');
+      setActiveTab('month');
       setStore(loadData());
+      showToast(language === 'es' ? 'Copia restaurada' : 'Backup restored');
     } catch {
       window.alert(text.invalid);
     }
   }
 
-  const [activeTab, setActiveTab] = useState<Tab>('month');
+  const [activeTab, setActiveTab] = useState<Tab | 'metrics'>('month');
   const isDark = data.settings.theme
     ? data.settings.theme === 'dark'
     : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const [listQuery, setListQuery] = useState('');
+  const [showPast, setShowPast] = useState(false);
+  const [weekCursor, setWeekCursor] = useState(() => new Date());
   const [cursor, setCursor] = useState(() => new Date());
   const [paint, setPaint] = useState<string[] | null>(null);
 
@@ -72,38 +91,84 @@ export default function App() {
     root.style.setProperty('--accent-text', isDark ? '#14161F' : '#FFFFFF');
   }, [isDark, data.settings.palette]);
 
-  const view = panel ?? activeTab;
+  const view = activeTab;
   const [editing, setEditing] = useState<Editing | null>(null);
+
+  const [toast, setToast] = useState<{ message: string; id: number } | null>(null);
+  function showToast(message: string) {
+    setToast((previous) => ({ message, id: (previous?.id ?? 0) + 1 }));
+  }
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   function update(changes: Partial<AppData>) {
     const keys = Object.keys(changes) as (keyof AppData)[];
-    if (keys.some((key) => damaged.includes(key))) return window.alert(text.damaged);
+    if (keys.some((key) => damaged.includes(key))) {
+      window.alert(text.damaged);
+      return false;
+    }
     try {
-      keys.forEach((key) => saveKey(key, changes[key]));
+      saveData(changes);
     } catch {
-      return window.alert(language === 'es' ? 'No se pudo guardar' : 'Could not save');
+      window.alert(language === 'es' ? 'No se pudo guardar' : 'Could not save');
+      return false;
     }
     setStore(loadData());
-    setEditing(null);
-    if (view === 'add') setActiveTab('list');
+    return true;
   }
 
-  const [start, setStart] = useState('');
+  const [dayCursor, setDayCursor] = useState(() => new Date());
+  const day = toDateKey(dayCursor);
+  const setDay = (key: string) => setDayCursor(new Date(`${key}T00:00`));
+  const [dayOrigin, setDayOrigin] = useState<Tab | 'metrics' | null>(null);
+  const [addMode, setAddMode] = useState<Editing['kind']>('shift');
+  const [selectedTypeId, setSelectedTypeId] = useState('');
+  const [returnTab, setReturnTab] = useState<Tab | 'metrics'>('day');
 
-  function openDate(tab: 'add' | 'day', date: string) {
+  function openDay(date: string) {
     setEditing(null);
-    setStart(date);
+    setDayOrigin(activeTab);
+    setDay(date);
+    setActiveTab('day');
+  }
+
+  function changeMode(mode: Editing['kind']) {
+    setEditing(null);
+    setAddMode(mode);
+  }
+
+  function selectTab(tab: Tab | 'metrics') {
+    setPanel(null);
+    setDayOrigin(null);
+    if (tab === 'add' && activeTab !== 'add') setReturnTab(activeTab);
+    if (tab === 'day') setDayCursor(new Date());
     setActiveTab(tab);
   }
 
-  function edit(next: Editing) {
-    setEditing(next);
-    setActiveTab('add');
+  function addFromDay(mode: Editing['kind'], noteId?: string) {
+    changeMode(mode);
+    if (noteId) setEditing({ kind: 'note', date: day, id: noteId });
+    selectTab('add');
   }
 
+  function edit(next: Editing) {
+    setDay(next.date);
+    setAddMode(next.kind);
+    setEditing(next);
+    selectTab('add');
+  }
+
+  function finishAdd() {
+    setEditing(null);
+    setActiveTab(returnTab);
+  }
 
   return (
     <>
+      {storageReady && !damaged.includes('settings') && <Welcome settings={data.settings} language={language} onSave={update} onToast={showToast} />}
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark" style={{ background: 'none', boxShadow: 'none' }}>
@@ -112,19 +177,54 @@ export default function App() {
           <h1 id="appNameHeading">{text.title}</h1>
         </div>
         <div className="header-actions">
-          <button className="icon-btn" id="metricsHdrBtn" aria-label="Metrics" onClick={() => setPanel('metrics')}><MetricsIcon /></button>
-          <button className="icon-btn" aria-label="Manage shift types" onClick={() => setPanel('types')}><TypesIcon /></button>
-          <button className="icon-btn" aria-label="Settings" onClick={() => setPanel('settings')}><SettingsIcon /></button>
+          <button className={activeTab === 'metrics' ? 'icon-btn accent' : 'icon-btn'} id="metricsHdrBtn" aria-label="Metrics" onClick={() => selectTab('metrics')}><MetricsIcon /></button>
+          <button className="icon-btn" aria-label="Manage shift types" onClick={() => setTypesOpen(true)}><TypesIcon /></button>
+          <button className="icon-btn" aria-label={language === 'es' ? 'Ajustes' : 'Settings'} onClick={() => setPanel('settings')}><SettingsIcon /></button>
           <button className="icon-btn" id="themeBtn" aria-label="Toggle theme" onClick={() => update({ settings: { ...data.settings, theme: isDark ? 'light' : 'dark' } })}>
             {isDark ? <SunThemeIcon /> : <MoonThemeIcon />}
           </button>
         </div>
       </header>
+      {panel === 'settings' && <SettingsView incomplete={damaged.length > 0} data={data} language={language} isDark={isDark} onSave={update}
+        monthCursor={cursor} weekCursor={weekCursor} onRestore={restore} onClose={() => setPanel(null)} onToast={showToast} />}
+      {!storageReady && <p role="alert">{language === 'es' ? 'No se pudo iniciar el almacenamiento. Comprueba los permisos y el espacio disponible.' : 'Storage unavailable. Check permissions and available space.'}</p>}
+      {storageReady && damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
       <main id="view-root" className={view === 'month' ? 'fullbleed' : ''}>
-        {view === 'settings' ? <SettingsView data={data} language={language} isDark={isDark} onSave={update} onRestore={restore} /> : view === 'types' ? <TypesView data={data} language={language} onSave={update} /> : view === 'metrics' ? <MetricsView data={data} language={language} /> : view === 'list' ? <ListView data={data} language={language} onSave={update} onEdit={edit} /> : view === 'add' ? <AddView key={editing?.id ?? 'new'} data={data} language={language} editing={editing} start={start} onSave={update} /> : view === 'month' ? <MonthView cursor={cursor} setCursor={setCursor} paint={paint} setPaint={setPaint} data={data} language={language} onSave={update} onEdit={edit} onNote={(date) => openDate('add', date)} onDay={(date) => openDate('day', date)} /> : view === 'week' ? <WeekView data={data} language={language} /> : view === 'day' ? <DayView data={data} language={language} start={start} /> : null}
-        {damaged.length > 0 && <p role="alert">{text.damaged}: {damaged.join(', ')}</p>}
+        {view === 'metrics' && (
+          <MetricsView data={data} language={language} period={metricsPeriod} onPeriod={setMetricsPeriod} onSave={update} />
+        )}
+        {view === 'list' && (
+          <ListView data={data} language={language} onSave={update} onEdit={edit} onDay={openDay} onToast={showToast}
+            query={listQuery} onQuery={setListQuery} showPast={showPast} onTogglePast={() => setShowPast(!showPast)} />
+        )}
+        {view === 'add' && (
+          <AddView data={data} language={language} editing={editing} date={dayCursor} mode={addMode}
+            typeId={selectedTypeId} onDate={setDayCursor} onMode={changeMode} onPick={setSelectedTypeId}
+            onSave={update} onEdit={edit} onDone={finishAdd} onToast={showToast} />
+        )}
+        {view === 'month' && (
+          <MonthView cursor={cursor} setCursor={setCursor} paint={paint} setPaint={setPaint}
+            data={data} language={language} onSave={update} onEdit={edit} onToast={showToast} onDay={openDay} />
+        )}
+        {view === 'week' && (
+          <WeekView data={data} language={language} cursor={weekCursor} setCursor={setWeekCursor} onDay={openDay} />
+        )}
+        {view === 'day' && (
+          <DayView data={data} language={language} date={dayCursor} onDate={setDay}
+            onBack={dayOrigin ? () => selectTab(dayOrigin) : undefined}
+            onAdd={addFromDay} onTypes={() => setTypesOpen(true)} onSave={update} onToast={showToast} />
+        )}
       </main>
-      <BottomNav labels={text} activeTab={activeTab} onSelect={(tab) => { setPanel(null); setEditing(null); setStart(''); setActiveTab(tab); }} />
+      {typesOpen && (
+        <TypesView data={data} language={language} onSave={update} onToast={showToast}
+          onClose={() => setTypesOpen(false)}
+          onDeleted={(id) => {
+            if (selectedTypeId === id) setSelectedTypeId('');
+            setPaint((ids) => ids?.filter((other) => other !== id) ?? null);
+          }} />
+      )}
+      {toast && createPortal(<div key={toast.id} className="toast">{toast.message}</div>, document.body)}
+      <BottomNav labels={text} activeTab={activeTab} onSelect={selectTab} />
     </>
   );
 }

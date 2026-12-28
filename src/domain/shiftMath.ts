@@ -28,3 +28,10 @@ export function shiftDurationHours(type: ShiftType): number {
 
 export const isExtraShift = (type: ShiftType) => /extra/i.test(type.name);
 export const isVacation = (type: ShiftType) => /vacation|holiday|pto|leave|vacacion/i.test(type.name);
+
+export function abbreviation(name: string) {
+  const parts = name.trim().split(/\s*(?:&|\by\b|\band\b)\s*/i).filter(Boolean);
+  if (parts.length >= 2) return parts.map((part) => part[0]).join('/').toUpperCase();
+  const [first = '', second] = name.trim().split(/\s+/);
+  return (second ? `${first.charAt(0)}${second.charAt(0)}` : first.slice(0, 2)).toUpperCase();
+}

@@ -1,73 +1,115 @@
+import { newId } from '../domain/newId';
 import { useState } from 'react';
+import { BlankCalendarIcon, ChevronLeft, ChevronRight, LayersIcon, NoteIcon, PlusIcon, ShiftIcon } from '../components/icons';
 import type { AppData } from '../data/storage';
 import { toDateKey } from '../domain/calendar';
 import { upsert } from '../domain/edit';
+import { ADD } from '../i18n/add';
+import { ShiftTypeEditor } from './ShiftTypeEditor';
+import { NoteForm } from './NoteForm';
 
 export interface Editing { kind: 'shift' | 'note'; date: string; id: string }
 
 interface Props {
   data: AppData;
   language: 'en' | 'es';
+  date: Date;
+  mode: Editing['kind'];
   editing: Editing | null;
-  start?: string;
-  onSave: (changes: Partial<AppData>) => void;
+  typeId: string;
+  onDate: (date: Date) => void;
+  onMode: (mode: Editing['kind']) => void;
+  onPick: (id: string) => void;
+  onEdit: (editing: Editing) => void;
+  onSave: (changes: Partial<AppData>) => boolean;
+  onDone: () => void;
+  onToast: (message: string) => void;
 }
 
-export function AddView({ data, language, editing, start, onSave }: Props) {
-  const es = language === 'es';
-  const entry = editing?.kind === 'shift' ? data.shifts[editing.date]?.find((item) => item.id === editing.id) : undefined;
-  const note = editing?.kind === 'note' ? data.notes[editing.date]?.find((item) => item.id === editing.id) : undefined;
-  const [mode, setMode] = useState(editing?.kind ?? (start ? 'note' : 'shift'));
-  const [date, setDate] = useState(editing?.date ?? start ?? toDateKey(new Date()));
-  const [typeId, setTypeId] = useState(entry?.typeId ?? '');
-  const [text, setText] = useState(note?.text ?? '');
-  const [time, setTime] = useState(note?.time ?? '');
-  const [notify, setNotify] = useState(note?.notify ?? false);
-  const [hours, setHours] = useState(note?.notifyHours ?? 1);
-  const ready = date && (mode === 'shift' ? typeId : text.trim()) && (mode === 'shift' || !notify || time);
+export function AddView({ data, language, date, mode, editing, typeId, onDate, onMode, onPick, onEdit, onSave, onDone, onToast }: Props) {
+  const t = ADD[language];
+  const day = toDateKey(date);
+  const today = day === toDateKey(new Date());
+  const weekday = date.toLocaleDateString(language, { weekday: 'long' });
+  const selected = data.shiftTypes.find((type) => type.id === typeId) ?? data.shiftTypes[0];
+  const [creating, setCreating] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [revision, setRevision] = useState(0);
 
-  function save() {
-    const id = editing?.id ?? crypto.randomUUID();
-    if (mode === 'shift') {
-      onSave({ shifts: upsert(data.shifts, date, { ...entry, id, typeId }, editing?.date) });
-    } else {
-      onSave({ notes: upsert(data.notes, date, { id, text: text.trim(), time, notify, notifyHours: hours }, editing?.date) });
-    }
+  function switchMode(next: Editing['kind']) {
+    setNotes('');
+    setRevision((value) => value + 1);
+    onMode(next);
+  }
+
+  function move(step: number) {
+    onDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + step));
+  }
+
+  function createType(type: AppData['shiftTypes'][number]) {
+    if (!onSave({ shiftTypes: [...data.shiftTypes, type] })) return;
+    onPick(type.id);
+    setCreating(false);
+    onToast(t.toast_type_created);
+  }
+
+  function saveShift() {
+    if (!selected) return onToast(t.toast_pick_type);
+    const entry = { id: newId(), typeId: selected.id, notes: notes.trim() };
+    if (!onSave({ shifts: upsert(data.shifts, day, entry) })) return;
+    onDone();
+    onToast(selected.isWork && (!selected.start || !selected.end)
+      ? t.toast_no_times.replace('{name}', () => selected.name)
+      : t.toast_shift_added);
   }
 
   return (
     <div className="addview">
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={es ? 'Fecha' : 'Date'} />
-      {!editing && (
-        <div className="modeToggle" style={{ marginTop: 12 }}>
-          <button className={mode === 'shift' ? 'active' : ''} onClick={() => setMode('shift')}>{es ? 'Turno' : 'Shift'}</button>
-          <button className={mode === 'note' ? 'active' : ''} onClick={() => setMode('note')}>{es ? 'Nota' : 'Note'}</button>
+      <div className="composer-datebar">
+        <button className="icon-btn" onClick={() => move(-1)}><ChevronLeft /></button>
+        <div className="dn-mid">
+          <div className="dn-dow">{today ? t.today : weekday.charAt(0).toUpperCase() + weekday.slice(1)}</div>
+          <div className="dn-date">{date.toLocaleDateString(language, { dateStyle: 'long' })}</div>
+          {!today && <button className="today-jump" onClick={() => onDate(new Date())}>{t.jump_today}</button>}
         </div>
-      )}
-      {mode === 'shift' ? (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0' }}>
-          {data.shiftTypes.map((type) => (
-            <button key={type.id} className="week-chip" aria-pressed={type.id === typeId} onClick={() => setTypeId(type.id)}
-              style={{ border: 'none', background: type.color, opacity: type.id === typeId ? 1 : 0.45 }}>
-              {type.name}
-            </button>
-          ))}
+        <button className="icon-btn" onClick={() => move(1)}><ChevronRight /></button>
+      </div>
+      <div className="modeToggle">
+        <button className={mode === 'shift' ? 'active' : ''} onClick={() => switchMode('shift')}><BlankCalendarIcon /> {t.mode_shift}</button>
+        <button className={mode === 'note' ? 'active' : ''} onClick={() => switchMode('note')}><NoteIcon /> {t.mode_note}</button>
+      </div>
+      {mode === 'note' ? <>
+        {editing && <div className="editing-banner">
+          <span>{t.editing_note_banner}</span>
+          <button onClick={() => switchMode('note')}>{t.cancel}</button>
+        </div>}
+        <NoteForm key={`${editing?.id ?? 'new'}-${revision}`} editing={editing} data={data} language={language} date={day}
+          onEdit={onEdit} onSave={onSave} onToast={onToast} onDone={onDone} />
+      </> : !data.shiftTypes.length ? (
+        <div className="card" style={{ marginTop: 2 }}>
+          <div style={{ fontWeight: 700, fontSize: 'calc(14.5px * var(--fs-mult, 1))', marginBottom: 6 }}>{t.create_first_type_title}</div>
+          <div className="text-muted" style={{ fontSize: 'calc(13px * var(--fs-mult, 1))', lineHeight: 1.5, marginBottom: 12 }}>{t.create_first_type_sub}</div>
+          <button className="btn btn-primary" onClick={() => setCreating(true)}><LayersIcon /> {t.manage_types}</button>
         </div>
-      ) : (
-        <div style={{ display: 'grid', gap: 10, margin: '12px 0' }}>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={es ? 'Escribe la nota' : 'Write the note'} />
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={es ? 'Hora' : 'Time'} />
-          <label><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> {es ? 'Avisarme antes' : 'Remind me before'}</label>
-          {notify && (
-            <label>{es ? 'Horas de antelación' : 'Hours before'}
-              <input type="number" min="0.25" step="0.25" value={hours} onChange={(e) => setHours(Number(e.target.value))} />
-            </label>
-          )}
+      ) : <>
+        <div className="field">
+          <label>{t.shift_type_label}</label>
+          <div className="type-grid">
+            {data.shiftTypes.map(({ id, name, icon, color }) => (
+              <button key={id} className={selected.id === id ? 'type-chip selected' : 'type-chip'} style={{ color }} onClick={() => onPick(id)}>
+                <span style={{ color }}><ShiftIcon name={icon} /></span>{name}
+              </button>
+            ))}
+            <button className="type-chip" onClick={() => setCreating(true)}><span><PlusIcon /></span>{t.new_shift_type}</button>
+          </div>
         </div>
-      )}
-      <button className="btn btn-primary" disabled={!ready} onClick={save}>
-        {editing ? (es ? 'Guardar cambios' : 'Save changes') : es ? 'Añadir' : 'Add'}
-      </button>
+        <div className="field">
+          <label>{t.notes_optional}</label>
+          <textarea id="addShiftNotes" placeholder={t.shift_notes_placeholder2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </div>
+        <button className="btn btn-primary" onClick={saveShift}><PlusIcon /> {t.add_shift}</button>
+      </>}
+      {creating && <ShiftTypeEditor language={language} onClose={() => setCreating(false)} onCancel={() => setCreating(false)} onSave={createType} onToast={onToast} />}
     </div>
   );
 }

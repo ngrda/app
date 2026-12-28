@@ -12,7 +12,7 @@ export type Tab = (typeof TABS)[number]['id'];
 
 interface Props {
   labels: Record<Tab, string>;
-  activeTab: Tab;
+  activeTab: Tab | 'metrics';
   onSelect: (tab: Tab) => void;
 }
 

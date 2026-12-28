@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateMetrics, calculatePay } from './metrics';
+import { calculateMetrics, calculatePay, parseWage } from './metrics';
 import { shiftDurationHours, type ShiftType } from './shiftMath';
 
 const type = (changes: Partial<ShiftType>): ShiftType => ({
@@ -20,8 +20,27 @@ describe('metrics and pay', () => {
   it('separates regular, extra and vacation days', () => {
     const shifts = { a: [{ id: '1', typeId: 'day' }, { id: '2', typeId: 'x' }], b: [{ id: '3', typeId: 'v' }] };
     expect(calculateMetrics(['a', 'b', 'c'], shifts, types)).toEqual({
+      totalHours: 15.5, hoursByType: new Map([['day', 7.5], ['x', 8], ['v', 0]]),
       regularHours: 7.5, extraHours: 8, daysWorked: 1, offDays: 1, vacationDays: 1,
     });
+  });
+
+  it('counts work once per day and keeps vacation even on mixed days', () => {
+    const shifts = {
+      a: [{ id: '1', typeId: 'v' }, { id: '2', typeId: 'day' }, { id: '3', typeId: 'day' }],
+      b: [{ id: '4', typeId: 'untimed' }],
+      c: [{ id: '5', typeId: 'missing' }],
+      outside: [{ id: '6', typeId: 'x' }],
+    };
+    const totals = calculateMetrics(['a', 'b', 'c'], shifts, [...types, type({ id: 'untimed', start: '' })]);
+    expect(totals).toMatchObject({ totalHours: 15, daysWorked: 2, offDays: 0, vacationDays: 1 });
+    expect(totals.hoursByType.get('day')).toBe(15);
+    expect(totals.hoursByType.get('x')).toBe(0);
+  });
+
+  it('clears missing or nonpositive wages without rounding positive rates', () => {
+    expect(['', '-2', '0'].map(parseWage)).toEqual([null, null, null]);
+    expect(parseWage('12.375')).toBe(12.375);
   });
 
   it('uses the regular wage when there is no extra wage', () => {
