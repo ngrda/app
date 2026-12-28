@@ -20,7 +20,7 @@ export function WagePrompt({ language, extra, value, onDismiss, onAnswer }: Prop
   const title = extra ? t.extra_wage_onboarding_title : t.wage_onboarding_title;
 
   useLayoutEffect(() => {
-    const timer = window.setTimeout(() => input.current?.focus(), 60);
+    const timer = window.setTimeout(() => input.current?.focus({ preventScroll: true }), 60);
     return () => {
       window.clearTimeout(timer);
     };
@@ -41,7 +41,7 @@ export function WagePrompt({ language, extra, value, onDismiss, onAnswer }: Prop
         <input ref={input} type="number" inputMode="decimal" step="0.01" min="0"
           id={extra ? 'extraWageOnboardingInput' : 'wageOnboardingInput'}
           placeholder={extra ? t.extra_wage_input_placeholder : t.wage_input_placeholder} defaultValue={value ?? ''}
-          style={{ marginBottom: 18, textAlign: 'center', fontSize: 'calc(17px * var(--fs-mult, 1))', fontWeight: 700 }} />
+          style={{ marginBottom: 18, textAlign: 'center', fontSize: 'max(var(--field-min-size, 0px), 17px * var(--fs-mult, 1))', fontWeight: 700 }} />
         <div className="btn-row" style={{ flexDirection: 'column', gap: 10 }}>
           <button className="btn btn-primary" onClick={() => onAnswer(parseWage(input.current?.value ?? ''))}>
             {extra ? t.extra_wage_save_btn : t.wage_save_btn}
