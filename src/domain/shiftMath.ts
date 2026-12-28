@@ -5,6 +5,8 @@ export interface ShiftType {
   end: string;
   breakMins: number;
   isWork: boolean;
+  isExtra: boolean;
+  isVacation: boolean;
 }
 
 export interface ShiftEntry {
@@ -25,9 +27,6 @@ export function shiftDurationHours(type: ShiftType): number {
   if (minutes <= 0) minutes += 1440;
   return Math.max(0, minutes - (type.breakMins || 0)) / 60;
 }
-
-export const isExtraShift = (type: ShiftType) => /extra/i.test(type.name);
-export const isVacation = (type: ShiftType) => /vacation|holiday|pto|leave|vacacion/i.test(type.name);
 
 export function abbreviation(name: string) {
   const parts = name.trim().split(/\s*(?:&|\by\b|\band\b)\s*/i).filter(Boolean);

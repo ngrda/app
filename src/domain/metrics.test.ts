@@ -3,7 +3,7 @@ import { calculateMetrics, calculatePay, parseWage } from './metrics';
 import { shiftDurationHours, type ShiftType } from './shiftMath';
 
 const type = (changes: Partial<ShiftType>): ShiftType => ({
-  id: 'day', name: 'Day', start: '09:00', end: '17:00', breakMins: 30, isWork: true, ...changes,
+  id: 'day', name: 'Day', start: '09:00', end: '17:00', breakMins: 30, isWork: true, isExtra: false, isVacation: false, ...changes,
 });
 
 describe('shiftDurationHours', () => {
@@ -15,7 +15,7 @@ describe('shiftDurationHours', () => {
 });
 
 describe('metrics and pay', () => {
-  const types = [type({}), type({ id: 'x', name: 'Extra', breakMins: 0 }), type({ id: 'v', name: 'Vacation', isWork: false })];
+  const types = [type({}), type({ id: 'x', name: 'Extra', isExtra: true, breakMins: 0 }), type({ id: 'v', name: 'Vacation', isWork: false, isVacation: true })];
 
   it('separates regular, extra and vacation days', () => {
     const shifts = { a: [{ id: '1', typeId: 'day' }, { id: '2', typeId: 'x' }], b: [{ id: '3', typeId: 'v' }] };
@@ -23,6 +23,20 @@ describe('metrics and pay', () => {
       totalHours: 15.5, hoursByType: new Map([['day', 7.5], ['x', 8], ['v', 0]]),
       regularHours: 7.5, extraHours: 8, daysWorked: 1, offDays: 1, vacationDays: 1,
     });
+  });
+
+  it('keeps past earnings and vacation days unchanged after renaming types', () => {
+    const shifts = { a: [{ id: '1', typeId: 'day' }, { id: '2', typeId: 'x' }], b: [{ id: '3', typeId: 'v' }] };
+    const renamed = types.map((item, index) => ({ ...item, name: ['Extra', 'Guardia', 'Descanso'][index] }));
+    const totals = calculateMetrics(['a', 'b'], shifts, renamed);
+    expect(totals).toEqual(calculateMetrics(['a', 'b'], shifts, types));
+    expect(totals.vacationDays).toBe(1);
+    expect(calculatePay(totals.regularHours, totals.extraHours, 12, 18).total).toBe(234);
+  });
+
+  it('respects disabled vacation status even for a type called Vacation', () => {
+    const off = type({ name: 'Vacation', isWork: false });
+    expect(calculateMetrics(['a'], { a: [{ id: '1', typeId: off.id }] }, [off]).vacationDays).toBe(0);
   });
 
   it('counts work once per day and keeps vacation even on mixed days', () => {

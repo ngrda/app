@@ -1,4 +1,4 @@
-import { isExtraShift, isVacation, shiftDurationHours, type ShiftEntry, type ShiftType } from './shiftMath';
+import { shiftDurationHours, type ShiftEntry, type ShiftType } from './shiftMath';
 
 export function calculateMetrics(dates: string[], shifts: Record<string, ShiftEntry[]>, types: ShiftType[]) {
   const typesById = new Map(types.map((type) => [type.id, type]));
@@ -14,13 +14,13 @@ export function calculateMetrics(dates: string[], shifts: Record<string, ShiftEn
       if (!type) continue;
       if (!type.isWork) {
         off = true;
-        if (isVacation(type)) vacation = true;
+        if (type.isVacation) vacation = true;
         continue;
       }
       worked = true;
       const hours = shiftDurationHours(type);
       totals.totalHours += hours;
-      totals[isExtraShift(type) ? 'extraHours' : 'regularHours'] += hours;
+      totals[type.isExtra ? 'extraHours' : 'regularHours'] += hours;
       hoursByType.set(type.id, (hoursByType.get(type.id) ?? 0) + hours);
     }
     if (worked) totals.daysWorked++;

@@ -3,7 +3,7 @@ import { buildReport, reportRange } from './report';
 
 const month = new Date(2024, 1, 29);
 const week = new Date(2026, 11, 31);
-const type = { id: 'a', name: 'Night', color: '#334455', start: '22:00', end: '06:00', breakMins: 30, isWork: true };
+const type = { id: 'a', name: 'Night', color: '#334455', start: '22:00', end: '06:00', breakMins: 30, isWork: true, isExtra: false, isVacation: false };
 const data = {
   shiftTypes: [type],
   shifts: { '2024-02-29': [{ id: 's', typeId: 'a', notes: 'Ward 2' }] },

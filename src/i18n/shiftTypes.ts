@@ -3,6 +3,8 @@ import { ADD } from './add';
 export const SHIFT_TYPES = {
   en: {
     ...ADD.en,
+    extra_shift: 'Extra shift',
+    vacation: 'Vacation',
     shift_types_title: 'Shift types',
     no_shift_types_yet: 'No shift types yet',
     create_first_below: 'Create your first one below',
@@ -25,6 +27,8 @@ export const SHIFT_TYPES = {
   },
   es: {
     ...ADD.es,
+    extra_shift: 'Turno extra',
+    vacation: 'Vacaciones',
     shift_types_title: 'Tipos de turno',
     no_shift_types_yet: 'Aún no hay tipos de turno',
     create_first_below: 'Crea el primero abajo',

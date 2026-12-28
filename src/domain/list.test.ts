@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { listGroups } from './list';
 
-const night = { id: 'a', name: 'Night', color: '#EDF123', start: '22:00', end: '06:00', breakMins: 0, isWork: true };
+const night = { id: 'a', name: 'Night', color: '#EDF123', start: '22:00', end: '06:00', breakMins: 0, isWork: true, isExtra: false, isVacation: false };
 const shift = { id: '1', typeId: 'a', notes: 'Ward 7' };
 const note = { id: '2', text: 'Doctor' };
 const data = {

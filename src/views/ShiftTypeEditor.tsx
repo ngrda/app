@@ -22,6 +22,8 @@ export function ShiftTypeEditor({ language, existing, onClose, onCancel, onSave,
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState(existing?.name ?? '');
   const [isWork, setIsWork] = useState(existing?.isWork ?? true);
+  const [isExtra, setIsExtra] = useState(existing?.isExtra ?? false);
+  const [isVacation, setIsVacation] = useState(existing?.isVacation ?? false);
   const [start, setStart] = useState(existing?.start ?? '09:00');
   const [end, setEnd] = useState(existing?.end ?? '17:00');
   const [breakMins, setBreakMins] = useState(String(existing?.breakMins || 0));
@@ -30,7 +32,9 @@ export function ShiftTypeEditor({ language, existing, onClose, onCancel, onSave,
 
   function save() {
     if (!name.trim()) return onToast(t.give_name_first);
-    onSave({ id: existing?.id ?? newId(), name: name.trim(), start, end, breakMins: Number(breakMins) || 0, color, icon, isWork });
+    onSave({ id: existing?.id ?? newId(), name: name.trim(), start, end, breakMins: Number(breakMins) || 0, color, icon,
+      isWork, isExtra: isWork && isExtra, isVacation: !isWork && isVacation,
+    });
   }
 
   return (
@@ -45,6 +49,13 @@ export function ShiftTypeEditor({ language, existing, onClose, onCancel, onSave,
           <div className="checkbox-row">
             <input id="typeIsWork" type="checkbox" checked={isWork} onChange={(e) => setIsWork(e.target.checked)} />
             <label htmlFor="typeIsWork">{t.counts_as_work}</label>
+          </div>
+        </div>
+        <div className="field">
+          <div className="checkbox-row">
+            <input id="typeCategory" type="checkbox" checked={isWork ? isExtra : isVacation}
+              onChange={(e) => (isWork ? setIsExtra : setIsVacation)(e.target.checked)} />
+            <label htmlFor="typeCategory">{isWork ? t.extra_shift : t.vacation}</label>
           </div>
         </div>
         {isWork && <>

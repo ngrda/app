@@ -65,8 +65,9 @@ export function TypesView({ data, language, onSave, onClose, onDeleted, onToast 
           <div className="shifttype-info">
             <div className="shifttype-name">{type.name}</div>
             <div className="shifttype-meta">{type.isWork
-              ? `${type.start}–${type.end}${type.breakMins ? ` · ${type.breakMins}m ${t.brk_abbrev}` : ''}`
-              : t.not_counted_work}</div>
+              ? [type.start && type.end && `${type.start}–${type.end}`, type.breakMins && `${type.breakMins}m ${t.brk_abbrev}`,
+                type.isExtra && t.extra_shift].filter(Boolean).join(' · ')
+              : type.isVacation ? t.vacation : t.not_counted_work}</div>
           </div>
           <div className="shifttype-actions">
             <button aria-label="Assign to range" onClick={() => setAction({ kind: 'range', type })}><RangeIcon /></button>

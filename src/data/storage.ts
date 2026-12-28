@@ -54,7 +54,9 @@ const validators: Record<keyof AppData, (value: unknown) => boolean> = {
   shiftTypes: value => validList(value, t => typeof t.name === 'string'
     && (t.color === undefined || (typeof t.color === 'string' && /^#[a-f0-9]{6}$/i.test(t.color)))
     && isTime(t.start) && isTime(t.end) && (t.icon == null || typeof t.icon === 'string')
-    && (t.breakMins == null || nonnegative(t.breakMins)) && (t.isWork == null || typeof t.isWork === 'boolean')),
+    && (t.breakMins == null || nonnegative(t.breakMins)) && (t.isWork == null || typeof t.isWork === 'boolean')
+    && (t.isExtra === undefined || typeof t.isExtra === 'boolean')
+    && (t.isVacation === undefined || typeof t.isVacation === 'boolean')),
   shifts: value => isByDate(value, entry => isId(entry.typeId) && (entry.notes == null || typeof entry.notes === 'string')),
   notes: value => isByDate(value, note => typeof note.text === 'string' && isTime(note.time)
     && (note.notify == null || typeof note.notify === 'boolean') && (note.notifyHours == null || nonnegative(note.notifyHours))),
@@ -86,10 +88,16 @@ function decode(key: keyof AppData, value: unknown) {
   if (key === 'settings') return cleanSettings(value as Record<string, unknown>);
   if (key === 'shiftTypes') {
     // Older backups may contain only an ID and a name.
-    return (value as AppData['shiftTypes']).map(t => ({
-      ...t, start: t.start ?? '', end: t.end ?? '', color: t.color ?? '#6C5CE7',
-      breakMins: t.breakMins ?? 0, isWork: t.isWork ?? !!(t.start && t.end),
-    }));
+    return (value as AppData['shiftTypes']).map(t => {
+      const isWork = t.isWork ?? !!(t.start && t.end);
+      // Only legacy data needs name matching. An explicit false must survive renames.
+      return {
+        ...t, start: t.start ?? '', end: t.end ?? '', color: t.color ?? '#6C5CE7',
+        breakMins: t.breakMins ?? 0, isWork,
+        isExtra: isWork && (t.isExtra ?? /extra/i.test(t.name)),
+        isVacation: !isWork && (t.isVacation ?? /vacation|holiday|pto|leave|vacacion/i.test(t.name)),
+      };
+    });
   }
   return value;
 }
@@ -180,8 +188,14 @@ export function deviceLanguage() {
 export function initializeStorage() {
   try {
     recoverWrite();
-    if (localStorage.getItem('rota:shiftTypes') === null && localStorage.getItem('rota:shifts') === null) {
-      saveData({ shiftTypes: defaultTypes(loadData().data.settings.language ?? deviceLanguage(), newId) });
+    const { data, damaged } = loadData();
+    if (localStorage.getItem('rota:shiftTypes') === null) {
+      if (localStorage.getItem('rota:shifts') === null) {
+        saveData({ shiftTypes: defaultTypes(data.settings.language ?? deviceLanguage(), newId) });
+      }
+    } else if (!damaged.includes('shiftTypes')) {
+      // Persist migrated types once. saveData skips unchanged values.
+      saveData({ shiftTypes: data.shiftTypes });
     }
     return true;
   } catch {

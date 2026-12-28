@@ -19,6 +19,8 @@ it.each([
   { notes: { '2025-02-29': [] } },
   { notes: { '2024-02-29': [{ id: 'a', text: 'Call', time: '24:05' }] } },
   { shifts: { '2026-01-01': [{ id: 's', typeId: 'missing' }] } },
+  { shiftTypes: [{ ...backup.shiftTypes[0], isExtra: 'false' }] },
+  { shiftTypes: [{ ...backup.shiftTypes[0], isVacation: 1 }] },
   { shiftTypes: [...backup.shiftTypes, ...backup.shiftTypes] },
   { shiftTypes: [{ ...backup.shiftTypes[0], color: 'bad' }] },
   { shiftTypes: [{ ...backup.shiftTypes[0], breakMins: -10 }] },
@@ -81,4 +83,50 @@ it('can start even if the browser blocks storage access', () => {
   vi.stubGlobal('localStorage', { getItem() { throw new Error('blocked'); } });
   expect(initializeStorage()).toBe(false);
   expect(loadData().damaged).toHaveLength(4);
+});
+
+it('migrates legacy types once without changing shift assignments', () => {
+  const map = memoryStorage();
+  const shiftTypes = [
+    { id: 't1', name: 'Hora EXTRA', start: '22:00', end: '06:00' },
+    { id: 'v', name: 'Vacaciones', isWork: false },
+    { id: 'off', name: 'Libre', isWork: false },
+  ];
+  map.set('rota:shiftTypes', JSON.stringify(shiftTypes));
+  map.set('rota:shifts', JSON.stringify(backup.shifts));
+  expect(initializeStorage()).toBe(true);
+  const migrated = JSON.parse(map.get('rota:shiftTypes')!);
+  expect(migrated).toMatchObject([
+    { id: 't1', isExtra: true, isVacation: false },
+    { id: 'v', isExtra: false, isVacation: true },
+    { id: 'off', isExtra: false, isVacation: false },
+  ]);
+  expect(map.get('rota:shifts')).toBe(JSON.stringify(backup.shifts));
+  expect(parseBackup(JSON.stringify({ ...backup, shiftTypes })).shiftTypes).toEqual(migrated);
+  const write = vi.spyOn(localStorage, 'setItem');
+  expect(initializeStorage()).toBe(true);
+  expect(write).not.toHaveBeenCalled();
+});
+
+it('preserves explicit categories across local storage and backup round trips', () => {
+  memoryStorage();
+  const shiftTypes = [
+    { id: 't1', name: 'Extra', isWork: true, isExtra: false },
+    { id: 'v', name: 'Holiday', isWork: false, isVacation: false },
+    { id: 'x', name: 'Guardia', isWork: true, isExtra: true },
+    { id: 'a', name: 'Ausencia', isWork: false, isVacation: true },
+  ];
+  const data = parseBackup(JSON.stringify({ ...backup, shiftTypes }));
+  saveData(data);
+  expect(initializeStorage()).toBe(true);
+  expect(parseBackup(makeBackup(loadData().data)).shiftTypes).toMatchObject(shiftTypes);
+});
+
+it.each(['es', 'en'])('sets default categories in %s', language => {
+  const map = memoryStorage();
+  map.set('rota:settings', JSON.stringify({ language }));
+  expect(initializeStorage()).toBe(true);
+  const { shiftTypes } = loadData().data;
+  expect(shiftTypes.filter(t => t.isExtra).map(t => t.name)).toEqual(['Extra']);
+  expect(shiftTypes.filter(t => t.isVacation).map(t => t.name)).toEqual([language === 'es' ? 'Vacaciones' : 'Vacation']);
 });
