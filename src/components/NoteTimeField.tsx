@@ -13,16 +13,7 @@ export function NoteTimeField({ id, language, value, onChange }: Props) {
   return (
     <div className={value ? 'time-field has-value' : 'time-field'}>
       <input id={id} type="time" aria-label={t.note_time_label} value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
-        onClick={(event) => {
-          const field = event.currentTarget;
-          field.focus();
-          try {
-            field.showPicker?.();
-          } catch {
-            // Some browsers only allow the native control to open its picker.
-          }
-        }} />
+        onChange={(event) => onChange(event.currentTarget.value)} />
       <div className="time-placeholder"><ClockIcon /><span>{t.time_tap_hint}</span></div>
     </div>
   );

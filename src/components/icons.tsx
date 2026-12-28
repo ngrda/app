@@ -106,16 +106,18 @@ export const ReminderIcon = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
 );
 
-export function ShiftIconGrid({ selected, expanded, onPick }: {
+export function ShiftIconGrid({ labels, selected, expanded, onPick }: {
+  labels: Record<keyof typeof shiftIcons, string>;
   selected: string;
   expanded: boolean;
   onPick: (icon: string) => void;
 }) {
-  const names = Object.keys(shiftIcons);
+  const names = Object.keys(shiftIcons) as (keyof typeof shiftIcons)[];
   return (
-    <div className="icon-grid" id="typeIconsGrid">
+    <div className="icon-grid" id="typeIconsGrid" role="group" aria-labelledby="typeIconLabel">
       {(expanded ? names : names.slice(0, 12)).map((name) => (
-        <button key={name} className={selected === name ? 'icon-opt selected' : 'icon-opt'} onClick={() => onPick(name)}>
+        <button key={name} type="button" aria-label={labels[name]} aria-pressed={selected === name}
+          className={selected === name ? 'icon-opt selected' : 'icon-opt'} onClick={() => onPick(name)}>
           <ShiftIcon name={name} />
         </button>
       ))}

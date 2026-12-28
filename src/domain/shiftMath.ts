@@ -20,6 +20,7 @@ const toMinutes = (time: string): number => {
   return hours * 60 + minutes;
 };
 
+// Scheduled hours stay constant across DST transitions. See docs/cambio-de-hora.md.
 // An end time at or before the start time means the shift ends the next day.
 export function shiftDurationHours(type: ShiftType): number {
   if (!type.isWork || !type.start || !type.end) return 0;

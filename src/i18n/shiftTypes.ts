@@ -3,6 +3,13 @@ import { ADD } from './add';
 export const SHIFT_TYPES = {
   en: {
     ...ADD.en,
+    icons: {
+      sun: 'Sun', sunset: 'Sunset', moon: 'Moon', coffee: 'Coffee', palm: 'Palm tree',
+      briefcase: 'Briefcase', home: 'Home', plane: 'Plane', dumbbell: 'Dumbbell', book: 'Book',
+      heart: 'Heart', zap: 'Lightning', car: 'Car', truck: 'Truck', wrench: 'Wrench',
+      utensils: 'Cutlery', cart: 'Shopping cart', phone: 'Phone', users: 'People',
+      shield: 'Shield', gradcap: 'Graduation cap', laptop: 'Laptop',
+    },
     extra_shift: 'Extra shift',
     vacation: 'Vacation',
     shift_types_title: 'Shift types',
@@ -27,6 +34,13 @@ export const SHIFT_TYPES = {
   },
   es: {
     ...ADD.es,
+    icons: {
+      sun: 'Sol', sunset: 'Atardecer', moon: 'Luna', coffee: 'Café', palm: 'Palmera',
+      briefcase: 'Maletín', home: 'Casa', plane: 'Avión', dumbbell: 'Pesa', book: 'Libro',
+      heart: 'Corazón', zap: 'Rayo', car: 'Coche', truck: 'Camión', wrench: 'Llave inglesa',
+      utensils: 'Cubiertos', cart: 'Carrito', phone: 'Teléfono', users: 'Personas',
+      shield: 'Escudo', gradcap: 'Birrete', laptop: 'Portátil',
+    },
     extra_shift: 'Turno extra',
     vacation: 'Vacaciones',
     shift_types_title: 'Tipos de turno',

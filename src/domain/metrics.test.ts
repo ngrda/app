@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateMetrics, calculatePay, parseWage } from './metrics';
+import { buildReport, reportRange } from './report';
 import { shiftDurationHours, type ShiftType } from './shiftMath';
 
 const type = (changes: Partial<ShiftType>): ShiftType => ({
@@ -16,6 +17,18 @@ describe('shiftDurationHours', () => {
 
 describe('metrics and pay', () => {
   const types = [type({}), type({ id: 'x', name: 'Extra', isExtra: true, breakMins: 0 }), type({ id: 'v', name: 'Vacation', isWork: false, isVacation: true })];
+
+  it.each(['2026-03-28', '2026-10-24'])('uses scheduled hours on the Madrid clock change starting %s', date => {
+    const night = { ...type({ start: '22:00', end: '06:00', breakMins: 0 }), color: '#334455' };
+    const shifts = { [date]: [{ id: 's', typeId: night.id }] };
+    const totals = calculateMetrics([date], shifts, [night]);
+    expect(totals.totalHours).toBe(8);
+    expect(calculatePay(totals.regularHours, totals.extraHours, 12, null).total).toBe(96);
+
+    const cursor = new Date(date + 'T12:00');
+    const range = reportRange('weekly', cursor, cursor, 'es');
+    expect(buildReport({ shiftTypes: [night], shifts, notes: {} }, range).total).toBe(8);
+  });
 
   it('separates regular, extra and vacation days', () => {
     const shifts = { a: [{ id: '1', typeId: 'day' }, { id: '2', typeId: 'x' }], b: [{ id: '3', typeId: 'v' }] };
